@@ -1,10 +1,10 @@
 {
   "ok": true,
   "status": "APPROVED",
-  "ran_at": "2026-11-27 17:20:57",
+  "ran_at": "2026-11-30 07:29:13",
   "mode": "agent",
   "data_date": "2026-11-27",
-  "run_date": "2026-11-27",
+  "run_date": "2026-11-30",
   "expected_data_date": "2026-11-27",
   "data_stale": false,
   "quote_dates": {},
@@ -32,16 +32,26 @@
     "violations": []
   },
   "feeds": {
-    "checked_at": "2026-11-27 17:18:25",
+    "checked_at": "2026-11-30 07:28:14",
     "summary": {
-      "OK": 8,
-      "PARTIAL": 1,
-      "FALLBACK": 2,
+      "OK": 7,
+      "PARTIAL": 0,
+      "FALLBACK": 4,
       "FAIL": 0
     },
     "ok": true,
     "healthy": false,
     "bad": [
+      {
+        "id": "etf_daily",
+        "name": "ETF 日线",
+        "status": "FALLBACK"
+      },
+      {
+        "id": "spot",
+        "name": "ETF 实时价",
+        "status": "FALLBACK"
+      },
       {
         "id": "breadth",
         "name": "市场广度",
@@ -56,10 +66,10 @@
   },
   "research": {
     "status": "APPROVED",
-    "run_id": "171830_2bb49bb3"
+    "run_id": "072816_f01fa70a"
   },
-  "run_id": "171830_2bb49bb3",
-  "input_hash": "sha256:7442b643103172494a0a6903758d0e16e110aa91ff860b38bb1ea2ca4c5df092",
+  "run_id": "072816_f01fa70a",
+  "input_hash": "sha256:2f668ba8a3917027ce8756a2c63b71d0943e014cfc56c99952372a407c89f1bb",
   "config_hash": null,
   "html": "/workspace/web/index.html"
 }
