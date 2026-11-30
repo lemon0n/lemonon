@@ -9,12 +9,12 @@
       "近120日 高 5059.66 / 低 3898.24（现价距高点 -19.70%、距低点 4.23%）"
     ]
   },
-  "code_version": "bdd15bb",
+  "code_version": "66f7a6d",
   "config_hash": "7dc121bf9c53564c",
   "data_date": "2026-11-27",
   "data_quality": {
     "blockers": [],
-    "checked_at": "2026-11-30 07:28:16",
+    "checked_at": "2026-11-30 14:23:32",
     "conflicts": [
       "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
     ],
@@ -30,25 +30,25 @@
       },
       "expected_session": "2026-11-27",
       "spot": {
-        "age_calendar_days": 0,
+        "age_calendar_days": -3,
         "dated_rows": 4,
         "expected_date": "2026-11-27",
         "fresh": true,
-        "last_date": "2026-11-27",
+        "last_date": "2026-11-30",
         "row_count": 4,
         "status": "FRESH"
       }
     },
     "market_available": true,
-    "market_fetched_at": "2026-11-30 07:27:43",
-    "market_phase": "盘前",
+    "market_fetched_at": "2026-11-30 14:21:26",
+    "market_phase": "盘中",
     "market_reason": null,
     "news_available": true,
-    "news_fetched_at": "2026-11-30 07:27:58",
+    "news_fetched_at": "2026-11-30 14:22:18",
     "news_reason": null,
     "news_source": "eastmoney",
     "premium_ok": false,
-    "quote_at": "2026-11-27 16:15:00",
+    "quote_at": "2026-11-30 14:23:17",
     "quote_dates": {},
     "sector_live": true,
     "stale_fields": [],
@@ -56,16 +56,16 @@
     "synthetic_fields": []
   },
   "decisions": [],
-  "generated_at": "2026-11-30 07:28:16",
+  "generated_at": "2026-11-30 14:23:19",
   "input_hash": "4f53cda18c2baa0c",
   "legs": [],
   "market": {
     "benchmark_date": "2026-11-27",
     "data_date": "2026-11-27",
     "market_available": true,
-    "market_fetched_at": "2026-11-30 07:27:43",
+    "market_fetched_at": "2026-11-30 14:21:26",
     "news_available": true,
-    "news_fetched_at": "2026-11-30 07:27:58",
+    "news_fetched_at": "2026-11-30 14:22:18",
     "regime": "下行趋势"
   },
   "methodology_version": "2.0",
@@ -90,7 +90,7 @@
     ],
     "regime": "下行趋势"
   },
-  "run_id": "20261130T072816-4f53cda18c2baa0c",
+  "run_id": "20261130T142319-4f53cda18c2baa0c",
   "schema_version": "2.0",
   "status": "OK",
   "validation": {
@@ -105,7 +105,7 @@
   "extras": {
     "research": {
       "status": "APPROVED",
-      "run_id": "072816_f01fa70a",
+      "run_id": "142332_1e7cd962",
       "trade_date": "2026-11-27",
       "executable": true,
       "risk_status": "APPROVED"

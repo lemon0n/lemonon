@@ -1,30 +1,40 @@
 {
   "ok": true,
   "status": "APPROVED",
-  "ran_at": "2026-11-30 07:29:13",
+  "ran_at": "2026-11-30 14:29:36",
   "mode": "agent",
   "data_date": "2026-11-27",
   "run_date": "2026-11-30",
   "expected_data_date": "2026-11-27",
   "data_stale": false,
-  "quote_dates": {},
+  "quote_dates": {
+    "158041": "2026-11-27",
+    "159322": "2026-11-27",
+    "512000": "2026-11-27",
+    "512630": "2026-11-27",
+    "588170": "2026-11-27"
+  },
   "stale_assets": [],
   "degraded": false,
   "synthetic": false,
-  "levels": 0,
-  "level_count": {},
+  "levels": 5,
+  "level_count": {
+    "HOLD": 5
+  },
   "action_count": {},
   "orders": 0,
   "skipped": [],
   "fallback": [
-    "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
+    "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）",
+    "未配置公开观察池：页面只展示市场与持仓"
   ],
   "source": {
     "live": true,
     "degraded": false,
     "synthetic": false,
     "fallback": [
-      "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
+      "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）",
+      "未配置公开观察池：页面只展示市场与持仓"
     ]
   },
   "validation": {
@@ -32,9 +42,9 @@
     "violations": []
   },
   "feeds": {
-    "checked_at": "2026-11-30 07:28:14",
+    "checked_at": "2026-11-30 14:23:18",
     "summary": {
-      "OK": 7,
+      "OK": 12,
       "PARTIAL": 0,
       "FALLBACK": 4,
       "FAIL": 0
@@ -66,10 +76,10 @@
   },
   "research": {
     "status": "APPROVED",
-    "run_id": "072816_f01fa70a"
+    "run_id": "142332_1e7cd962"
   },
-  "run_id": "072816_f01fa70a",
-  "input_hash": "sha256:2f668ba8a3917027ce8756a2c63b71d0943e014cfc56c99952372a407c89f1bb",
+  "run_id": "142332_1e7cd962",
+  "input_hash": "sha256:f06c528b27f7398383c012793bf0b6a8ee458e370af186a9ec2691ccf3904ff6",
   "config_hash": null,
-  "html": "/workspace/web/index.html"
+  "html": "D:\\缓存\\其他\\L-mx\\repo\\web\\index.html"
 }
