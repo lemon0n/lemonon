@@ -57,6 +57,28 @@ def _load_sector_weights():
 
 
 
+
+
+def _market_pulse():
+    path = os.path.join(config.ROOT, 'data', 'live', 'market_pulse.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if d.get('indices') else None
+    except (OSError, ValueError):
+        return None
+
+
+def _fundflow():
+    path = os.path.join(config.ROOT, 'data', 'live', 'fundflow.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if (d.get('indices') or (d.get('sectors') or {}).get('inflow')) else None
+    except (OSError, ValueError):
+        return None
+
+
 def _national_etf():
     """国家队重点 ETF 实时信号（data/live/national_etf.json）。"""
     path = os.path.join(config.ROOT, 'data', 'live', 'national_etf.json')
@@ -432,6 +454,7 @@ def build_data(market, sectors, regime, legs, cfg, meta, packet=None, decision=N
                     calendar=[], policy_heat=[],
                     heat=heat, flow=flow, national_team=_national_team(),
                 national_etf=_national_etf(), national_flow=_national_flow(),
+                pulse=_market_pulse(), fundflow=_fundflow(),
                     regime=dict(regime=regime['regime'], fit_lo=regime['fit_lo'],
                                 fit_hi=regime['fit_hi'], stage_note=regime.get('stage_note', ''),
                                 leaders=regime.get('leaders', []),

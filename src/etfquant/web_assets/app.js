@@ -818,6 +818,9 @@ function page5CashOnly(h,p,s1,adv){
     kpi('持仓市值','—','暂无持仓')+
     kpi('浮动盈亏','—','暂无持仓')+
     '</div>';
+  h+=marketPulseSection();
+  h+=fundFlowSection();
+
   h+=planSection(true);
   h+='</section>';
 
@@ -1769,6 +1772,108 @@ function staleNotice(){
     (assets?'<br>过期标的：'+esc(assets):'')+'</div>';
 }
 
+
+/* ---------------- 大盘动态 / 资金流向 / 贡献度 ---------------- */
+function natLineChart(lines,w,h,showPct){
+  var vals=[], labels=[];
+  (lines||[]).forEach(function(l){
+    (l.points||[]).forEach(function(p){ vals.push(n(p[1])); });
+  });
+  vals=vals.filter(function(v){ return isFinite(v); });
+  if(vals.length<2||!lines||!lines.length) return '';
+  var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+  if(mx===mn){ mx=mn+1; }
+  var pad=3;
+  var out='<div class="rs-scroll" style="overflow-x:auto"><svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" style="min-width:'+w+'px">';
+  lines.forEach(function(l,li){
+    var pts=(l.points||[]);
+    if(pts.length<2) return;
+    var d=pts.map(function(p,i){
+      var x=pad+i/(pts.length-1)*(w-2*pad);
+      var y=h-pad-(n(p[1])-mn)/(mx-mn)*(h-2*pad);
+      return x.toFixed(1)+','+y.toFixed(1);
+    }).join(' ');
+    out+='<polyline fill="none" stroke="'+l.color+'" stroke-width="1.6" points="'+d+'"/>';
+  });
+  out+='</svg></div>';
+  var legend=lines.map(function(l){ return '<span class="rs-pill" style="border-left:3px solid '+l.color+'">'+esc(l.name)+'</span>'; }).join('');
+  return out+'<div class="rs-note" style="margin-top:4px">'+legend+'</div>';
+}
+function marketPulseSection(){
+  var p=D.market&&D.market.pulse;
+  if(!p) return box(bt('大盘动态')+'<div class="rs-note">本轮未抓到分时数据（可能非交易时段或通道失败），不显示旧值。</div>');
+  var amt=p.amount||{}, lim=p.limit||{}, inds=p.indices||[];
+  var diff=(amt.prev_same==null||amt.today==null)?null:(amt.today-amt.prev_same);
+  var limTxt=(lim.zt==null?'—':String(lim.zt))+' / '+(lim.zb==null?'—':String(lim.zb))+' / '+(lim.dt==null?'—':String(lim.dt));
+  var k='<div class="kpis">'+
+    kpi('两市成交', f2(amt.today)+' 亿', '截至 '+esc((p.fetched_at||'').slice(11,16)))+
+    kpi('较昨日同时点', diff==null?'—':((diff>0?'+':'')+f2(diff)+' 亿'), amt.prev_date?('对比 '+esc(amt.prev_date)):'昨日分时未积累')+
+    kpi('预估全天', amt.est==null?'—':f2(amt.est)+' 亿', '按交易进度折算')+
+    kpi('涨停/炸板/跌停', limTxt, lim.zt==null?'东财涨停池盘中未更新':'家数')+
+    '</div>';
+  var colors=['#2563eb','#f59e0b','#10b981','#8b5cf6','#ef4444','#0ea5e9'];
+  var lines=inds.map(function(x,i){
+    var pts=(x.minute||[]).map(function(m){ return [m[0], m[1]]; });
+    var base=pts.length?n(pts[0][1]):null;
+    return {name:x.name, color:colors[i%colors.length],
+      points:pts.map(function(m){ return [m[0], base?((n(m[1])/base-1)*100):0]; })};
+  });
+  return box(bt('大盘动态（指数分时 · 相对开盘）')+k+natLineChart(lines,980,170)+
+    '<div class="rs-note">'+esc(p.source||'')+'；指数分时按 5 分钟抽样，曲线=相对当日首个采样点的涨跌。</div>');
+}
+function fundFlowSection(){
+  var f=D.market&&D.market.fundflow;
+  if(!f) return box(bt('A股资金流向')+'<div class="rs-note">本轮未抓到资金流向，不显示旧值。</div>');
+  var ind=f.indices||{}, sec=f.sectors||{};
+  var colors=['#2563eb','#f59e0b','#10b981','#8b5cf6','#ef4444'];
+  var k='<div class="kpis">'+Object.keys(ind).slice(0,5).map(function(name,i){
+    var v=ind[name]||{}, l=v.latest||{};
+    return kpi(name, (l.main==null?'—':((l.main>0?'+':'')+f2(l.main)+' 亿')),
+      '超大 '+f2(l.super)+' / 大 '+f2(l.large));
+  }).join('')+'</div>';
+  var lines=Object.keys(ind).map(function(name,i){
+    var v=ind[name]||{};
+    return {name:name, color:colors[i%colors.length],
+      points:(v.series||[]).map(function(r){ return [r.time.slice(-5), n(r.main)]; })};
+  });
+  function secRows(list,label){
+    if(!list||!list.length) return '<div class="rs-note">今日暂无'+label+'板块。</div>';
+    return tbl(['板块','涨跌','主力净额'],list.map(function(x){
+      return tr([esc(x.name), col(x.pct), ((x.main_yi>0?'+':'')+f2(x.main_yi)+' 亿')]);
+    }),['','r','r']);
+  }
+  var out=sec.outflow||[];
+  var bottom=out.length?secRows(out,'净流出'):secRows((sec.inflow||[]).slice().sort(function(a,b){return a.main_yi-b.main_yi;}).slice(0,8),'净流出（今日全部为正，列流入最少）');
+  return box(bt('A股资金流向（指数主力分时 + 板块榜）')+k+natLineChart(lines,980,150)+
+    '<div class="grid2" style="margin-top:8px">'+
+    '<div>'+bt('主力净流入 Top 15')+secRows(sec.inflow||[],'净流入')+'</div>'+
+    '<div>'+bt('主力净流出 / 流入最少')+bottom+'</div></div>'+
+    '<div class="rs-note">主力=超大单+大单，单位亿元，东财口径；数据时间 '+esc((f.fetched_at||'').slice(11,16))+
+    (f.errors&&f.errors.length?'；部分失败：'+esc(f.errors.join('；')):'')+'。</div>');
+}
+function contributionSection(){
+  var heat=(D.market&&D.market.heat)||[], flow=(D.market&&D.market.flow)||[];
+  if(!heat.length) return box(bt('贡献度排名 · 板块')+'<div class="rs-note">板块数据不可用，不显示旧值。</div>');
+  var fmap={}; flow.forEach(function(x){ fmap[x.sector]=x; });
+  var total=heat.reduce(function(a,x){ return a+Math.max(0,n(x.cap)); },0)||1;
+  var rows=heat.map(function(x){
+    var cap=Math.max(0,n(x.cap)), chg=n(x.chg);
+    return {name:x.name, chg:chg, cap:cap, v:n(x.v),
+            contrib:cap/total*chg, flow:fmap[x.name]||{}};
+  }).sort(function(a,b){ return b.contrib-a.contrib; });
+  var body=rows.map(function(x,i){
+    return tr(['<b>'+(i+1)+'</b>', esc(x.name), col(x.chg),
+      (x.flow.turnover!=null?f2(x.flow.turnover)+' 亿':f2(x.v)+' 亿'),
+      (x.flow.share!=null?f2(x.flow.share)+'%':'—'),
+      ((x.contrib>0?'+':'')+f2(x.contrib)+'pp'),
+      (x.flow.chg!=null?'—':'—')]);
+  });
+  return '<div class="grid2" style="align-items:start;margin-top:8px">'+
+    '<div>'+box(bt('贡献度排名 · 板块（流通市值加权）')+
+      '<div class="rs-scroll">'+tbl(['#','板块','涨跌','成交额','占比','贡献度','国家'],body,['','','r','r','r','r',''])+'</div>'+
+      '<div class="rs-note">贡献度 ≈ 板块流通市值 × 涨跌幅 / 全市场流通市值，单位百分点；'+esc(String(rows.length))+' 个板块。</div></div>')+'</div>';
+}
+
 function page1(){
   var m=D.market||{}, rg=m.regime||{}, b=m.breadth||null, s=m.sentiment||null;
   var idx=m.indices||[], glob=(m.glob&&m.glob.items)||[], dist=m.distribution||null;
@@ -1835,14 +1940,10 @@ function page1(){
   /* 国家队独立卡：宽基 ETF 份额，只作背景，不参与规则定仓 */
   h+=nationalTeamSection();
 
-  var heat=m.heat||[], flow=(m.flow||[]).slice().sort(function(a,b){ return b.turnover-a.turnover; });
+  var heat=m.heat||[];
   if(heat.length){
     h+=heatMap(heat);
-    h+=box(bt('行业成交额与占比')+
-      tbl(['行业','成交额','占比','涨跌幅','流通市值'],flow.map(function(x){
-        return tr([esc(x.sector), f2(x.turnover)+' 亿', f2(x.share)+'%', col(x.chg),
-                   Math.round(n(x.cap)).toLocaleString()+' 亿']);
-      }),['','r','r','r','r']));
+    h+=contributionSection();
   }else{
     h+=box(bt('板块数据')+'<div class="rs-note">板块资金流实时抓取失败，本页不显示旧值。</div>');
   }
