@@ -53,3 +53,4 @@ docs/持仓分析报告.md
 
 # 参考源本地归档（第三方 skill/接口样例，仅本机保留）
 reference/
+data/plan_history.jsonl

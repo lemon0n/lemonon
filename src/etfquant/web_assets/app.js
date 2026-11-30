@@ -4556,7 +4556,9 @@ function rsStoreSnapshot(){
     localStorage.setItem('rs_plan_cur',JSON.stringify({date:d,items:items}));
   }catch(e){}
 }
-function rsRenderReview(){
+/* 复盘对照：最近 N 次计划（来自 data/plan_history.jsonl）+ 当前权重 + 可执行性。
+   明确：这是计划快照，不是成交回报；权重漂移只能推断，不能当成成交。 */
+function rsRenderReviewLocal(){
   var el=document.getElementById('rsReview');
   if(!el) return;
   var prev=null;
@@ -4582,7 +4584,69 @@ function rsRenderReview(){
     '<div class="rs-note">上次快照 '+esc(prev.date||'—')+'，本次 '+esc((D.meta&&D.meta.data_date)||'—')+
     '；目标变化 '+changed+' 只。快照只存在本机浏览器，对照的是计划，不是成交回报。</div>';
 }
-
+function rsRenderReview(){
+  var el=document.getElementById('rsReview');
+  if(!el) return;
+  var hist=(D.plan_history||[]).filter(function(x){ return x&&x.targets&&x.targets.length; });
+  if(!hist.length){ rsRenderReviewLocal(); return; }
+  var latest=hist[0];
+  var cur={};
+  try{ (calcPort().rows||[]).forEach(function(r){ cur[String(r.code)]=r.weight; }); }catch(e){}
+  var today={};
+  (RS_PLAN||[]).forEach(function(x){ today[String(x.r.code)]=x.target; });
+  var histRows=hist.slice(0,6).map(function(h){
+    var acts=(h.orders||[]).length;
+    return tr([esc(h.data_date||'—'), esc(h.status||'—'), String(acts),
+      (h.cash_target_weight==null?'—':f2(n(h.cash_target_weight)*100)+'%'),
+      esc((h.recorded_at||'').slice(0,16))]);
+  });
+  var rows=latest.targets.map(function(t){
+    var c=String(t.code);
+    var tw=(t.target_weight==null?null:n(t.target_weight)*100);
+    var cw=(cur[c]==null?null:n(cur[c]));
+    var nowT=(today[c]==null?null:n(today[c]));
+    var drift=(cw!=null&&tw!=null)?(cw-tw):null;
+    var act=String(t.action||'');
+    var execCell='<span id="exec_'+c+'">核对中…</span>';
+    if(['ADD','INITIATE','REDUCE','TRIM','SELL','EXIT','CLEAR'].indexOf(act)<0)
+      execCell='<span class="muted">无需动作</span>';
+    return tr([esc(t.name||'')+'<br><span class="muted">'+esc(c)+'</span>',
+      esc(act||'—'), tw==null?'—':f2(tw)+'%',
+      cw==null?'—':f2(cw)+'%', nowT==null?'—':f2(nowT)+'%',
+      drift==null?'—':((drift>0?'+':'')+f2(drift)+'pct'), execCell]);
+  });
+  el.innerHTML='<table class="tbl"><thead><tr><th>计划日</th><th>状态</th><th class="r">动作数</th>'+
+    '<th class="r">目标现金</th><th>记录时间</th></tr></thead><tbody>'+histRows.join('')+'</tbody></table>'+
+    '<div class="rs-sub" style="margin-top:10px">上一次计划（'+esc(latest.data_date||'—')+'）vs 当前</div>'+
+    '<table class="tbl"><thead><tr><th>标的</th><th>计划动作</th><th class="r">计划目标</th>'+
+    '<th class="r">当前权重</th><th class="r">今日目标</th><th class="r">漂移</th><th>可执行性</th></tr></thead>'+
+    '<tbody>'+rows.join('')+'</tbody></table>'+
+    '<div class="rs-note">计划快照不是成交回报；「可执行性」= 计划日收盘价×限价保护是否落在次日价格区间内，'+
+    '只能说明“当时能否挂到”，不能证明实际成交。权重漂移 = 当前权重 − 计划目标，受价格变动影响。</div>';
+  // 可执行性：逐腿取日线，用计划日收盘 vs 次日高低点
+  latest.targets.forEach(function(t){
+    var c=String(t.code);
+    var act=String(t.action||'');
+    if(['ADD','INITIATE','REDUCE','TRIM','SELL','EXIT','CLEAR'].indexOf(act)<0) return;
+    var cell=document.getElementById('exec_'+c);
+    if(!cell) return;
+    fetchBars(c,function(b){
+      if(!b||!b.dates){ cell.innerHTML='日线不可用'; return; }
+      var i=b.dates.indexOf(latest.data_date);
+      if(i<0){ cell.innerHTML='无计划日 K 线'; return; }
+      if(i+1>=b.dates.length){ cell.innerHTML='待下一交易日'; return; }
+      var ref=n(b.closes[i]), low=n(b.lows[i+1]), high=n(b.highs[i+1]), vol=n(b.vols[i+1]);
+      if(!(ref>0)){ cell.innerHTML='基准价缺失'; return; }
+      var buy=(act==='ADD'||act==='INITIATE');
+      var limit=buy?ref*(1+0.0001):ref*(1-0.0001);
+      var touched=buy?(high>=limit):(low<=limit);
+      var amt=vol*ref/1e8;
+      cell.innerHTML=(touched?'<span class="tag buy">触达</span>':'<span class="tag sell">未触达</span>')+
+        ' <span class="muted">次日 '+esc(b.dates[i+1])+' '+f2(low)+'~'+f2(high)+
+        '，成交额 '+f2(amt)+' 亿</span>';
+    });
+  });
+}
 /* 新方向候选：候选池来自 daily.candidates（页面展示，不进研究决策）。
    五态：READY=满足全部门禁；WAIT_CONFIRMATION=等确认/额度；WATCH=观察；
    AVOID=走弱或黑名单；ABSTAIN=数据不足。同一主题只留一只。 */

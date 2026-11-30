@@ -20,6 +20,7 @@ from .. import config
 from ..portfolio import holdings, positions as positions_mod
 from . import (client as client_mod, context as context_mod, evidence as evidence_mod,
                memory, pipeline, policy, prompts as prompts_mod, publish, report, storage)
+from . import plan_history
 
 MAX_EVENTS = 20
 DEFAULT_POSITIONS_REPORT = os.path.join(config.ROOT, 'docs', '持仓分析报告.md')
@@ -288,6 +289,12 @@ def _finalize(*, final, research, redteam, revised, context, run_dir, run_id,
         payload['meta']['published'] = storage.publish_latest(
             dict(payload=payload, run_id=run_id, run_dir=run_dir,
                  trade_date=trade_date, created_at=now.isoformat(timespec='seconds')))
+    # 复盘对照：记录本轮计划（只存权重/方向），供页面下次对比
+    try:
+        plan_history.append(final, context, run_id=run_id, trade_date=trade_date,
+                            now=now, publishable=publishable, run_dir=run_dir)
+    except Exception as exc:  # 历史写入失败不能阻断发布
+        payload['meta']['plan_history_error'] = '%s: %s' % (type(exc).__name__, exc)
     return payload
 
 
@@ -578,6 +585,12 @@ def _render_page(run_dir: str, payload: dict):
     if not data:
         return None
     attach_to_data(data, payload)
+    # 复盘对照：最近若干次计划快照（只读；不含金额）
+    try:
+        from . import plan_history
+        data['plan_history'] = plan_history.recent(10)
+    except Exception:
+        data['plan_history'] = []
     # 分析基准日与背景抓取日不同：盘中主线/落后不得作为「当前主线」展示，
     # 页面会改为展示背景快照并标「盘中背景，不参与结论」。
     meta = data.get('meta') or {}
