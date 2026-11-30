@@ -3500,6 +3500,8 @@ function rsPageHTML(p,s1,adv){
 
 
   h+='<div class="rs-sec"><span class="bar"></span>三、市场洞察及方向</div>';
+  h+='<div class="rs-sub">0. 综合判断（大盘 + 资金 + 贡献度 + 国家队 + 候选）</div>';
+  h+='<div class="box" id="rsInsight"><div class="rs-note">计算中…</div></div>';
   h+='<div class="rs-sub">1. 今日定性（按时段）</div>';
   h+='<div class="box"><div id="rsOutlook" class="rs-note">加载中…</div></div>';
 
@@ -3535,6 +3537,7 @@ function rsAfterBars(){
     }, 120*idx);
   });
   rsRenderBrief(RS_PORT,RS_S1);
+  rsRenderInsight();
   rsRenderSector();
   rsRenderMarket();
   rsRenderDetail();
@@ -3542,6 +3545,60 @@ function rsAfterBars(){
   rsRenderIdeas();
   rsRenderReview();
   rsStoreSnapshot();
+}
+
+
+/* ---------------- 市场洞察：全市场数据汇总 → 综合判断 ---------------- */
+function marketInsightHTML(){
+  var ins=D.market&&D.market.insight;
+  if(!ins) return '<div class="rs-note">本轮市场洞察不可用（数据不足）。</div>';
+  if(ins.available===false)
+    return '<div class="rs-note">'+esc(ins.reason||'数据不足，暂不生成综合判断')+
+      '（缺：'+esc((ins.gaps||[]).join('、')||'—')+'）</div>';
+  var st=ins.stance||'中性';
+  var col=st==='偏多'?'var(--up)':(st==='偏空'?'var(--down)':'#b7791f');
+  var score=(ins.score==null?'—':f2(ins.score));
+  var h='<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">'+
+    '<span style="font-size:22px;font-weight:700;color:'+col+'">'+esc(st)+'</span>'+
+    '<span class="muted">综合分 '+esc(score)+'/100 · 置信度 '+f2((ins.confidence||0)*100)+'%</span>'+
+    '</div><div class="rs-tempbar" style="margin:8px 0"><i style="left:'+rsClamp(n(ins.score),0,100)+'%"></i></div>'+
+    '<div class="rs-note">综合分 = 涨跌家数/指数/量能/主力资金/涨停结构/国家队/情绪 的加权；'+
+    '只做汇总，不预测。数据时间：大盘 '+esc((ins.generated_from||{}).pulse_at||'—')+
+    '；资金 '+esc((ins.generated_from||{}).fundflow_at||'—')+
+    '；国家队 '+esc((ins.generated_from||{}).national_at||'—')+'。</div>';
+  h+='<div class="rs-grid2" style="margin-top:8px">';
+  h+='<div>'+bt('分组结论')+(ins.bullets||[]).map(function(x){
+    return '<div class="rs-note" style="margin-top:4px"><b>'+esc(x.k)+'</b>：'+esc(x.v)+'</div>';
+  }).join('')+'</div>';
+  h+='<div>'+bt('矛盾点')+(((ins.conflicts||[]).length)?
+    ins.conflicts.map(function(x){ return '<div class="rs-note" style="margin-top:4px">⚠ '+esc(x)+'</div>'; }).join(''):
+    '<div class="rs-note" style="margin-top:4px">本轮未发现明显的数据矛盾。</div>')+'</div>';
+  h+='</div>';
+  h+='<div class="rs-sub" style="margin-top:10px">情景与动作</div>'+
+    '<div class="rs-scroll">'+tbl(['情景','触发','对应动作'],(ins.scenarios||[]).map(function(x){
+      return tr([esc(x.name), esc(x.trigger), esc(x.action)]);
+    }),['','',''])+'</div>';
+  h+='<div class="rs-note" style="margin-top:6px"><b>内部结论</b>：'+esc(ins.recommendation||'—')+'</div>';
+  var it=ins.intel_intent||{};
+  h+='<div class="rs-sub" style="margin-top:10px">外部信息（触发式搜索）</div>';
+  if(it.done&&(it.items||[]).length){
+    h+='<div class="rs-scroll">'+tbl(['标题','来源','时间'],it.items.map(function(x){
+      return tr([esc(x.title||''), esc(x.source||''), esc(x.date||x.time||'')]);
+    }),['','',''])+'</div><div class="rs-note">仅作背景，不改变系统规则结论；来源与时间已标注。</div>';
+  }else if(it.required&&(ins.triggers||[]).length){
+    h+='<div class="rs-note">本轮触发外部搜索：'+esc((ins.triggers||[]).map(function(t){
+      return t.label+'('+t.value+')'; }).join('；'))+
+      '，但尚未检索到外部信息（agent 未写 market_intel.json）。检索结果只作背景。</div>';
+  }else{
+    h+='<div class="rs-note">本轮未触发外部搜索（指数/广度/资金/国家队均未到阈值）。</div>';
+  }
+  h+='<div class="rs-note" style="margin-top:6px">可追溯数据块：'+esc((ins.refs||[]).join('、'))+
+    ((ins.gaps||[]).length?'；缺失：'+esc(ins.gaps.join('、')):'')+'。</div>';
+  return h;
+}
+function rsRenderInsight(){
+  var el=document.getElementById('rsInsight');
+  if(el) el.innerHTML=marketInsightHTML();
 }
 
 function rsInit(){

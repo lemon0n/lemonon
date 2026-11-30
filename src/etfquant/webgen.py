@@ -61,6 +61,19 @@ def _load_sector_weights():
 
 
 
+
+
+def _market_intel():
+    """外部信息（agent 触发式搜索后写入；没有就返回空）。"""
+    path = os.path.join(config.ROOT, 'data', 'live', 'market_intel.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if d.get('items') else None
+    except (OSError, ValueError):
+        return None
+
+
 def _candidates():
     path = os.path.join(config.ROOT, 'data', 'live', 'candidates.json')
     try:
@@ -510,6 +523,17 @@ def render(data, cfg=None, decision=True, demo=None, out_path=None):
         nt = ((data or {}).get('market') or {}).get('national_team')
         if isinstance(nt, dict) and isinstance(nt.get('series'), list):
             nt['series'] = nt['series'][-25:]
+    except Exception:
+        pass
+    # 市场洞察综合层：由大盘/资金/贡献度/国家队/候选汇总而来（确定性，不预测）
+    try:
+        market = (data or {}).get('market')
+        if isinstance(market, dict):
+            if 'intel' not in market:
+                market['intel'] = _market_intel()
+            if 'insight' not in market:
+                from . import market_insight
+                market['insight'] = market_insight.synthesize(market)
     except Exception:
         pass
     css = open(os.path.join(ASSETS, 'style.css'), encoding='utf-8').read()

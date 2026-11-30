@@ -77,6 +77,9 @@ bash scripts/daily.sh
 12. **背景数据不重复刷**：收盘前若已有同一基准日、收盘后抓取的 `market.json`/`news.json`，
     `fetch.py` 直接复用、不重刷；盘中快照不会被当成收盘数据复用。
 
+13. **市场洞察先内部分析再搜索**：`python scripts/market_intel.py --run-dir <run_dir>` 打印触发项；
+    触发时才用外部搜索，结果写 `data/live/market_intel.json`（title/source/date/url），页面只当背景，不改变规则结论。
+
 > **研究范围**由 `config/llm.yaml → research.scope` 决定，默认 `holdings`：只看你自己的持仓，
 > `config/universe.yaml` 的公开观察池不参与研究，也不能据此新建仓。
 > 需要"持仓 + 候选池"时改成 `holdings+watchlist`。
