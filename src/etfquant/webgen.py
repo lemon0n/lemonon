@@ -59,6 +59,18 @@ def _load_sector_weights():
 
 
 
+
+
+def _candidates():
+    path = os.path.join(config.ROOT, 'data', 'live', 'candidates.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if d.get('funds') else None
+    except (OSError, ValueError):
+        return None
+
+
 def _market_pulse():
     path = os.path.join(config.ROOT, 'data', 'live', 'market_pulse.json')
     try:
@@ -455,6 +467,7 @@ def build_data(market, sectors, regime, legs, cfg, meta, packet=None, decision=N
                     heat=heat, flow=flow, national_team=_national_team(),
                 national_etf=_national_etf(), national_flow=_national_flow(),
                 pulse=_market_pulse(), fundflow=_fundflow(),
+                candidates=_candidates(),
                     regime=dict(regime=regime['regime'], fit_lo=regime['fit_lo'],
                                 fit_hi=regime['fit_hi'], stage_note=regime.get('stage_note', ''),
                                 leaders=regime.get('leaders', []),

@@ -70,8 +70,8 @@ bash scripts/daily.sh
 8. **只收尾最新 prepare**：`--finish` 不带 run-dir 时只读 `.pending_run`，缺输出就报错，禁止回退旧日期；brief 必须绑定当前 run_id。
 9. **没有离线快照**：`daily.sh` 每次跑 `fetch.py --market --national --sector --news`；抓不到就显示失败，禁止沿用旧值。
    快讯只来自本次抓取；行业权重只用今天抓的，失败指数不映射；brief 必须绑定当前 run_id。
-10. **数据链要能自证**：`daily.sh` 抓数后自动跑 `scripts/check_feeds.py`；11 条链各配主/副通道，
-    `FAIL` 必须处理、`FALLBACK` 要说明主通道挂了；13 条链（含国家队重点ETF/归因）结果在 `data/live/feeds_health.json` 与 `last_run.feeds`。
+10. **数据链要能自证**：`daily.sh` 抓数后自动跑 `scripts/check_feeds.py`；16 条链各配主/副通道，
+    `FAIL` 必须处理、`FALLBACK` 要说明主通道挂了；结果在 `data/live/feeds_health.json` 与 `last_run.feeds`。
 11. **页面必须区分两种日期**：分析输入按行情日收盘；背景数据（广度/快讯/板块等）可盘中刷新，
     但页面顶部要写明「分析基准 X 收盘 / 背景抓取于 Y」，点评与研究不得引用非基准日的背景数据。
 12. **背景数据不重复刷**：收盘前若已有同一基准日、收盘后抓取的 `market.json`/`news.json`，

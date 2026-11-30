@@ -11,8 +11,8 @@ import os
 import sys
 import time
 
-from . import (fundflow, market, market_pulse, national, national_etf,
-               national_flow, news, sector)
+from . import (candidates, fundflow, market, market_pulse, national,
+               national_etf, national_flow, news, sector)
 
 TASKS = {
     'market': market.main,
@@ -21,6 +21,7 @@ TASKS = {
     'national_flow': national_flow.main,
     'market_pulse': market_pulse.main,
     'fundflow': fundflow.main,
+    'candidates': candidates.main,
     'sector': sector.main,
     'news': news.main,
 }
@@ -31,6 +32,7 @@ LABELS = {
     'national_flow': '国家队成交额归因（wj）',
     'market_pulse': '大盘动态（指数分时/成交额/涨跌停）',
     'fundflow': 'A股资金流向（指数分时/板块榜）',
+    'candidates': '新方向候选池（页面展示）',
     'sector': '指数 → 行业权重',
     'news': '财经快讯（实时）',
 }
@@ -92,7 +94,7 @@ def run(names=None, argv=None) -> dict:
     编排入口用映射把参数只发给对应任务，避免 --weeks 之类被透传给不认识它的子命令。
     """
     names = list(names or ('market', 'national', 'national_etf', 'national_flow',
-                           'market_pulse', 'fundflow', 'news'))
+                           'market_pulse', 'fundflow', 'candidates', 'news'))
     argvs = argv if isinstance(argv, dict) else {n: argv for n in names}
     results = {}
     for name in names:
@@ -104,7 +106,7 @@ def run(names=None, argv=None) -> dict:
         started = time.monotonic()
         try:
             code = fn() if name in ('market', 'news', 'national_etf', 'national_flow',
-                                    'market_pulse', 'fundflow') else fn(sub_argv)
+                                    'market_pulse', 'fundflow', 'candidates') else fn(sub_argv)
             ok = code in (0, None)
             error = None if ok else '退出码 %s' % code
         except SystemExit as exc:                   # 参数解析中断等：记为失败，不拖垮其它任务
@@ -131,6 +133,7 @@ def main(argv=None) -> int:
     ap.add_argument('--market-pulse', dest='market_pulse', action='store_true',
                     help='大盘动态（指数分时/成交额/涨跌停）')
     ap.add_argument('--fundflow', action='store_true', help='A股资金流向')
+    ap.add_argument('--candidates', action='store_true', help='新方向候选池')
     ap.add_argument('--sector', action='store_true', help='指数行业权重')
     ap.add_argument('--news', action='store_true', help='财经快讯')
     ap.add_argument('--all', action='store_true', help='全部任务')
@@ -139,11 +142,11 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     names = [n for n in ('market', 'national', 'national_etf', 'national_flow',
-                          'market_pulse', 'fundflow', 'sector', 'news')
+                          'market_pulse', 'fundflow', 'candidates', 'sector', 'news')
              if getattr(args, n)]
     if args.all or not names:
         names = ['market', 'national', 'national_etf', 'national_flow',
-                 'market_pulse', 'fundflow', 'sector', 'news']
+                 'market_pulse', 'fundflow', 'candidates', 'sector', 'news']
 
     # 每个任务只拿自己的参数：national 认 --weeks，sector 认 --dry-run，market 无参数
     sub_argvs = {}

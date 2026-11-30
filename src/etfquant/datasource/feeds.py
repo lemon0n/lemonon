@@ -29,6 +29,7 @@ import time
 
 from .. import config
 from . import akshare_adapter as live
+from .fetch import candidates as candidates_fetch
 from .fetch import fundflow as fundflow_fetch
 from .fetch import market_pulse as market_pulse_fetch
 from .fetch import market as market_fetch
@@ -220,6 +221,7 @@ CHAIN_USAGE = {
     'national_flow': ('background', '日频归因，收盘后更新'),
     'market_pulse': ('background', '可盘中刷新，仅展示'),
     'fundflow': ('background', '可盘中刷新，有冷却'),
+    'candidates': ('background', '日频，页面候选池'),
     'global': ('background', '可盘中刷新，仅展示'),
     'premium': ('background', '可盘中刷新，仅展示'),
 }
@@ -243,6 +245,7 @@ CHAIN_CHANNELS = {
                       ('上交所份额 requests', 'secondary')],
     'market_pulse': [('腾讯指数分时', 'primary'), ('腾讯备用域名', 'secondary')],
     'fundflow': [('东财主力资金', 'primary'), ('腾讯板块排行', 'secondary')],
+    'candidates': [('新浪日线', 'primary'), ('腾讯日线', 'secondary')],
     'global': [('新浪', 'primary'), ('腾讯', 'secondary')],
     'premium': [('东财 IOPV', 'primary'), ('新浪估值', 'secondary')],
 }
@@ -297,6 +300,13 @@ def _probe_fundflow():
         _run('腾讯板块排行', lambda: live._sector_tencent(), 'secondary'),
     ]
 
+
+def _probe_candidates():
+    return [
+        _run('新浪日线', lambda: candidates_fetch._sina_rows('sh512480', 90)),
+        _run('腾讯日线', lambda: live.fetch_daily_tencent('510300', n=30), 'secondary'),
+    ]
+
 CHAINS = [
     dict(id='etf_daily', name='ETF 日线', probe=_probe_etf_daily),
     dict(id='index_daily', name='指数日线', probe=_probe_index_daily),
@@ -311,6 +321,7 @@ CHAINS = [
     dict(id='national_flow', name='国家队归因', probe=_probe_national_flow),
     dict(id='market_pulse', name='大盘动态', probe=_probe_market_pulse),
     dict(id='fundflow', name='A股资金流向', probe=_probe_fundflow),
+    dict(id='candidates', name='新方向候选池', probe=_probe_candidates),
     dict(id='global', name='外盘指数', probe=_probe_global),
     dict(id='premium', name='ETF 折溢价', probe=_probe_premium),
 ]

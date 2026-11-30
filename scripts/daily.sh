@@ -147,7 +147,7 @@ PY
 if [ "$PROVIDER" = "agent" ]; then
   say "agent 模式：抓数并冻结事实（研究由代理完成）"
   "$PY_BIN" scripts/fetch.py --market --national --national-etf --national-flow \
-  --market-pulse --fundflow --sector --news \
+  --market-pulse --fundflow --candidates --sector --news \
     || printf '\n[警告] 部分实时抓取失败：相关区块会显示抓取失败，不使用旧值。\n' >&2
   say "数据链体检（每条链主/副通道）"
   "$PY_BIN" scripts/check_feeds.py || printf '\n[警告] 有数据链完全不可用，见上方体检结果。\n' >&2
@@ -181,7 +181,7 @@ fi
 # ---------- 5. 生成 + 校验 + 推送 ----------
 say "抓取实时市场数据/快讯/行业权重（失败不沿用旧值，不阻断主流程）"
 if ! "$PY_BIN" scripts/fetch.py --market --national --national-etf --national-flow \
-   --market-pulse --fundflow --sector --news; then
+   --market-pulse --fundflow --candidates --sector --news; then
   printf '\n[警告] 部分实时抓取失败：相关区块显示抓取失败，不使用旧值。\n' >&2
 fi
 say "数据链体检（每条链主/副通道）"
