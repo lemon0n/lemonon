@@ -1499,7 +1499,8 @@ function heatDetail(name){
   }
   el.innerHTML='<div class="modal-box"><div class="modal-h"><span>'+esc(name)+'</span>'+
     '<span class="modal-x" onclick="closeHeat()">×</span></div>'+
-    '<div class="modal-b">'+kv(rows)+'</div></div>';
+    '<div class="modal-b">'+kv(rows)+
+    (typeof natSectorHTML==='function'?natSectorHTML(name):'')+'</div></div>';
   el.classList.add('on');
 }
 function closeHeat(){
@@ -1560,38 +1561,138 @@ function maRegime(rg){
 
 /* 国家队动向：只展示「截止最新一期」的一份快照，不铺开历史行。
    宽基份额只作背景，不参与规则定仓；单期变化大说明是口径跳变，合并成一句提示。 */
+
+/* ---------------- 国家队动向：重点 ETF / wj 归因 / 份额轮动 ---------------- */
+function natSpark(vals,w,h,color){
+  vals=(vals||[]).map(function(x){ return n(x); }).filter(function(x){ return isFinite(x); });
+  if(vals.length<2) return '';
+  var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+  if(mx===mn) mx=mn+1;
+  var pts=vals.map(function(v,i){
+    var x=i/(vals.length-1)*(w-2)+1;
+    var y=h-1-(v-mn)/(mx-mn)*(h-2);
+    return x.toFixed(1)+','+y.toFixed(1);
+  }).join(' ');
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+
+    '<polyline fill="none" stroke="'+color+'" stroke-width="1.4" points="'+pts+'"/></svg>';
+}
+function natSignalTag(sig){
+  var cls=sig==='强信号'?'buy':(sig==='有迹象'?'warn':'hold');
+  return '<span class="tag '+cls+'">'+esc(sig||'—')+'</span>';
+}
+function natPct(v,digits){
+  if(v==null||!isFinite(n(v))) return '—';
+  var x=n(v);
+  return '<span style="color:'+(x>0?'var(--up)':(x<0?'var(--down)':'inherit'))+'">'+
+    (x>0?'+':'')+f2(x)+'%</span>';
+}
+function natNum(v,unit,digits){
+  if(v==null||!isFinite(n(v))) return '—';
+  return f2(n(v))+(unit||'');
+}
+
 function nationalTeamSection(){
+  var ne=D.market&&D.market.national_etf;
+  var nf=D.market&&D.market.national_flow;
   var nt=D.market&&D.market.national_team;
-  if(!nt||!nt.series||!nt.series.length) return '';
-  var s=nt.series, last=s[s.length-1];
-  var prev=s.length>1?s[s.length-2]:null;
-  var win=ntWindow(s);
-  var TOTAL='全宽基合计';
-  function val(x,k){ return x&&x.groups&&x.groups[k]!=null?n(x.groups[k]):null; }
-  var ta=val(last,TOTAL), tp=val(prev,TOTAL), tc=win?val(win.base,TOTAL):null;
-  var d1=(ta!=null&&tp)?(ta/tp-1)*100:null;
-  var d4=(ta!=null&&tc)?(ta/tc-1)*100:null;
-  /* 六类宽基最新份额拼成一段，只列最新一期 */
-  var keys=(nt.order||[]).filter(function(k){ return k!==TOTAL; });
-  var parts=keys.map(function(k){
-    var a=val(last,k);
-    return a==null?null:(k+' '+f2(a)+' 亿份');
-  }).filter(Boolean);
-  var jumped=keys.filter(function(k){
-    var a=val(last,k), b=val(prev,k);
-    return a!=null&&b&&Math.abs(a/b-1)>0.15;
+  if(!ne&&!nf&&!nt) return '';
+  var h='';
+  if(ne){
+    var t=ne.totals||{}, funds=ne.funds||[];
+    var when=(ne.phase||'')+(ne.quote_date?' · 行情日 '+ne.quote_date:'');
+    h+=box(bt('国家队动向（重点 ETF 明细）')+
+      '<div class="kpis">'+
+      kpi('实时结论', esc(t.verdict||'—'), when)+
+      kpi('重点 ETF 成交', (t.amount_yi==null?'—':f2(t.amount_yi)+' 亿'),
+          ne.phase==='盘前'?'上一交易日':'当日累计')+
+      kpi('放量倍数', (t.ratio==null?'—':f2(t.ratio)+'×'),
+          '20日均额 '+(t.base20_yi==null?'—':f2(t.base20_yi))+' 亿')+
+      kpi('主动净买入', (t.net_yi==null?'—':((t.net_yi>0?'+':'')+f2(t.net_yi)+' 亿')),
+          '放量 '+(t.surge||0)+' 只')+
+      '</div>'+
+      '<div class="rs-note">'+(ne.note||'')+'；汇金持仓为 2025 年报固定历史标签，非当前持仓。</div>');
+    var rows=funds.map(function(x){
+      var hs=(x.hist||[]).map(function(y){ return y.amount_yi; });
+      var spark=natSpark(hs,64,16,(n(x.pct)>0?'var(--up)':(n(x.pct)<0?'var(--down)':'#98a2b3')));
+      return tr([esc(x.name||'')+'<br><span class="muted">'+esc(x.code)+(x.group==='watch'?' · 观察':'')+'</span>',
+        f2(x.price)+'<br>'+natPct(x.pct),
+        f2(x.amount_yi)+' 亿'+spark,
+        f2(x.base20_yi),
+        (x.ratio==null?'—':f2(x.ratio)+'×'),
+        (x.net_yi==null?'—':f2(x.net_yi)),
+        (x.shares_yi==null?'—':f2(x.shares_yi)),
+        (x.huijin_yi==null?'—':f2(x.huijin_yi)),
+        natSignalTag(x.signal)]);
+    });
+    h+='<details class="sec-details" open><summary>重点 ETF 明细（'+funds.length+' 只 · 20 核心 + 4 观察）</summary>'+
+      '<div class="rs-scroll">'+tbl(['ETF','现价/涨跌','成交额/30日','20日均额','放量倍数',
+        '主动净买入','份额(亿)','汇金(亿·历史)','信号'],rows,['','r','r','r','r','r','r','r','']) + '</div></details>';
+  }
+  if(nf&&(nf.per_etf||[]).length){
+    var latest=nf.latest||{}, etfs=nf.per_etf||[];
+    var tierRows=etfs.map(function(e){
+      var sum=(e.rows||[]).reduce(function(a,r){ return a+n(r.flow_yi); },0);
+      return tr([esc(e.name||'')+'<br><span class="muted">'+esc(e.code)+'</span>',
+        (e.tier===1?'<span class="tag buy">一档</span>':'<span class="tag hold">二档</span>'),
+        f2(e.regression.b), f2(e.regression.r2),
+        String(e.regression.n),
+        f2(sum)+' 亿']);
+    });
+    var daily=(nf.daily||[]).slice(-21);
+    var spark=natSpark(daily.map(function(x){ return x.net_yi; }),260,44,
+      (n(daily.length?daily[daily.length-1].net_yi:0)>=0?'var(--up)':'var(--down)'));
+    var segRows=(nf.segments||[]).slice(-6).map(function(x){
+      return tr([esc(x.start)+' ~ '+esc(x.end), String(x.days), natPct(x.bench_pct), f2(x.net_yi)+' 亿']);
+    });
+    h+='<details class="sec-details"><summary>wj 归因：成交额 → 国家队净买入（'+(nf.window||[]).join(' ~ ')+'）</summary>'+
+      '<div class="kpis">'+
+      kpi('最新净申购', (latest.net_sub_yi==null?'—':f2(latest.net_sub_yi)+' 亿'), latest.date||'—')+
+      kpi('国家队净买入', (latest.net_team_yi==null?'—':f2(latest.net_team_yi)+' 亿'), 'w = '+(latest.w==null?'—':latest.w))+
+      kpi('一档 / 二档', etfs.filter(function(e){return e.tier===1;}).length+' / '+etfs.filter(function(e){return e.tier===2;}).length,
+          '一档=成交额可反推')+
+      '</div>'+spark+
+      '<div class="rs-scroll">'+tbl(['ETF','档位','弹性 b','R²','样本','窗口净申购'],tierRows)+'</div>'+
+      '<div class="rs-scroll" style="margin-top:8px">'+tbl(['波段','天数','基准涨跌','净买入'],segRows)+'</div>'+
+      '<div class="rs-note">'+(nf.notes||[]).join('；')+'。</div></details>';
+  }
+  if(nt&&(nt.rotation||[]).length){
+    var rot=nt.rotation||[];
+    var rows=rot.map(function(x){
+      return tr([esc(x.group), f2(x.shares_yi)+' 亿份', natPct(x.share_chg_pct),
+        (x.index_chg_pct==null?'—':natPct(x.index_chg_pct)),
+        '<span class="tag '+(x.flag==='逆势申购'?'buy':(x.flag==='减仓/指数涨'?'sell':'hold'))+'">'+esc(x.flag)+'</span>']);
+    });
+    h+='<details class="sec-details"><summary>份额轮动：六大宽基 vs 指数（近四周）</summary>'+
+      '<div class="rs-scroll">'+tbl(['宽基','最新份额','份额变化','指数变化','判断'],rows)+'</div>'+
+      '<div class="rs-note">份额只作背景，含散户/机构申赎；国家队只是其中一部分，不能据此认定国家队增减持。</div></details>';
+  }
+  return h;
+}
+
+/* 热力图点击时追加：该板块在国家队重点 ETF 中的暴露 */
+function natSectorHTML(name){
+  var ne=D.market&&D.market.national_etf;
+  if(!ne||!ne.funds) return '';
+  var sw=D.sector_weights||{};
+  var map={'000300':'沪深300','000016':'上证50','000905':'中证500',
+           '000852':'中证1000','000510':'中证A500','000688':'科创50'};
+  var idxW={};
+  Object.keys(sw.indices||{}).forEach(function(code){
+    var w=sw.indices[code]||{};
+    if(w[name]!=null) idxW[code]=n(w[name]);
   });
-  var kpis='<div class="kpis">'+
-    kpi('最新一期', esc(String(last.date||'—')), '截止日，不铺历史')+
-    kpi(TOTAL, ta==null?'—':f2(ta)+' 亿份', '六类宽基合计')+
-    kpi('较上次', d1==null?'—':col(d1), prev?('上期 '+esc(String(prev.date||''))):'无上期')+
-    kpi('近四周', d4==null?'—':col(d4), win&&win.span?(win.span+' 天前对比'):'区间不足')+
-    '</div>';
-  var note=parts.length?('六类最新：'+esc(parts.join('、'))+'。'):'六类明细缺失。';
-  note+='份额只作背景，不参与规则定仓；本次'+jumped.length+' 类单期跳动超 15%'+
-    (jumped.length?'（'+esc(jumped.join('、'))+'，属口径跳变，不据此判断增减持）':'')+'。';
-  return box(bt('国家队动向（宽基 ETF 份额 · 最新一期）')+kpis+
-    '<div class="rs-note">'+note+'</div>');
+  var rows=[];
+  (ne.funds||[]).forEach(function(f){
+    var code=Object.keys(map).filter(function(c){ return map[c]===f.index; })[0];
+    if(!code||idxW[code]==null) return;
+    rows.push([esc(f.name)+'（'+esc(f.code)+'）',
+      f2(idxW[code])+'%', (f.ratio==null?'—':f2(f.ratio)+'×'),
+      f2(f.amount_yi)+' 亿', natSignalTag(f.signal)]);
+  });
+  if(!rows.length) return '';
+  return '<div class="modal-sec"><div class="modal-sub">国家队重点 ETF 中该板块暴露</div>'+
+    '<div class="rs-note">按对应宽基指数权重估算；只展示有指数权重的宽基 ETF。</div>'+
+    '<div class="rs-scroll">'+tbl(['ETF','指数权重','放量','成交额','信号'],rows)+'</div></div>';
 }
 
 /* ---------------- v3 仓位运营：状态 → 目标 → 差额 ----------------

@@ -55,6 +55,29 @@ def _load_sector_weights():
     return d
 
 
+
+
+def _national_etf():
+    """国家队重点 ETF 实时信号（data/live/national_etf.json）。"""
+    path = os.path.join(config.ROOT, 'data', 'live', 'national_etf.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if d.get('funds') else None
+    except (OSError, ValueError):
+        return None
+
+
+def _national_flow():
+    """国家队成交额归因（data/live/national_flow.json）。"""
+    path = os.path.join(config.ROOT, 'data', 'live', 'national_flow.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if d.get('per_etf') else None
+    except (OSError, ValueError):
+        return None
+
 def _national_team():
     """读取宽基 ETF 份额快照（由 scripts/fetch_national_team.py 生成）。"""
     path = os.path.join(config.ROOT, 'data', 'national_team.json')
@@ -408,6 +431,7 @@ def build_data(market, sectors, regime, legs, cfg, meta, packet=None, decision=N
                     macro=dict(available=False, items=[]),
                     calendar=[], policy_heat=[],
                     heat=heat, flow=flow, national_team=_national_team(),
+                national_etf=_national_etf(), national_flow=_national_flow(),
                     regime=dict(regime=regime['regime'], fit_lo=regime['fit_lo'],
                                 fit_hi=regime['fit_hi'], stage_note=regime.get('stage_note', ''),
                                 leaders=regime.get('leaders', []),

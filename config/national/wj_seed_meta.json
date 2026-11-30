@@ -1,0 +1,4 @@
+{
+ "source": "wj-nation-team-etf-monitor 1.0.1 data/daily.json",
+ "note": "成交额单位元；flow 单位亿元；仅用于首次回归，之后用本地数据增量"
+}

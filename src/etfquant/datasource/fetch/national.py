@@ -122,6 +122,86 @@ def _load():
         return None
 
 
+
+INDEX_OF_GROUP = {
+    '沪深300': ('000300', 'sh000300'),
+    '上证50': ('000016', 'sh000016'),
+    '中证500': ('000905', 'sh000905'),
+    '中证1000': ('000852', 'sh000852'),
+    '中证A500': ('000510', 'sh000510'),
+    '科创50': ('000688', 'sh000688'),
+}
+
+
+def _index_series(symbol, n=30):
+    """Sina 指数日线（收盘）。"""
+    import requests as _rq
+    url = ('https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/'
+           'CN_MarketData.getKLineData')
+    try:
+        r = _rq.get(url, headers={'User-Agent': 'Mozilla/5.0',
+                                  'Referer': 'https://finance.sina.com.cn'},
+                    params={'symbol': symbol, 'scale': 240, 'ma': 'no',
+                            'datalen': n}, timeout=10)
+        rows = r.json()
+    except Exception:
+        return []
+    out = []
+    for a in rows if isinstance(rows, list) else []:
+        try:
+            out.append(dict(date=str(a['day'])[:10], close=round(float(a['close']), 2)))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _rotation(series, indices):
+    """份额 vs 指数：近 4 周变化方向对比。"""
+    out = []
+    last_date = series[-1]['date'] if series else None
+    if not last_date:
+        return out
+    # 找 25 天前的基准点
+    for group in ORDER:
+        pts = [x for x in series if isinstance(x.get('groups'), dict)]
+        if not pts:
+            continue
+        current = pts[-1]['groups'].get(group)
+        base = None
+        for x in reversed(pts):
+            if x['date'] <= _shift(last_date, -28):
+                base = x['groups'].get(group)
+                break
+        if base is None:
+            base = pts[0]['groups'].get(group)
+        if not current or not base:
+            continue
+        share_chg = round((current / base - 1) * 100, 2)
+        idx = indices.get(group) or []
+        idx_chg = None
+        if len(idx) >= 2:
+            idx_chg = round((idx[-1]['close'] / idx[0]['close'] - 1) * 100, 2)
+        flag = '—'
+        if idx_chg is not None:
+            if share_chg < 0 and idx_chg > 0:
+                flag = '减仓/指数涨'
+            elif share_chg > 0 and idx_chg < 0:
+                flag = '逆势申购'
+            elif share_chg > 0 and idx_chg > 0:
+                flag = '顺势加仓'
+            else:
+                flag = '同步回落'
+        out.append(dict(group=group, share_chg_pct=share_chg,
+                        index_chg_pct=idx_chg, flag=flag,
+                        shares_yi=current))
+    return out
+
+
+def _shift(date_str, days):
+    import datetime as _dt
+    d = _dt.datetime.strptime(date_str[:10], '%Y-%m-%d') + _dt.timedelta(days=days)
+    return d.strftime('%Y-%m-%d')
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='fetch national')
     ap.add_argument('--weeks', type=int, default=30, help='回补最近多少周（默认 30）')
@@ -166,9 +246,15 @@ def main(argv=None):
     for x in old['series']:
         series[x['date']] = x
     series = sorted(series.values(), key=lambda x: x['date'])[-80:]
+    index_series = {}
+    for group, (code, symbol) in INDEX_OF_GROUP.items():
+        index_series[group] = dict(code=code, series=_index_series(symbol, 30))
+    rotation = _rotation(series, {g: (v.get('series') or []) for g, v in index_series.items()})
     out = dict(as_of=series[-1]['date'], unit='亿份', order=ORDER + [TOTAL],
                source='上交所 ETF 份额披露（与 AKShare fund_etf_scale_sse 同源）',
                series=series,
+               indices=index_series,
+               rotation=rotation,
                fetched_at=datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     tmp = OUT + '.tmp'

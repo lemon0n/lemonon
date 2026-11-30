@@ -1,0 +1,30 @@
+# 国家队重点 ETF 池（复刻 etf-panda 2026-11-04 基线 + 汇金 2025 年报固定标签）
+# 字段：code/name/index/group(core|watch)/huijin_yi(亿份,固定历史标签)/avg20_seed(亿)
+# 说明：huijin_yi 是 2025 年报前十大持有人口径，已停止披露，只能当历史标签；
+#       avg20_seed 仅作为首次运行基线，之后用本地累积成交额更新。
+baseline_date: "20261104"
+funds:
+  - {code: "510300", tcode: "sh510300", name: "沪深300ETF华泰柏瑞", index: "沪深300", group: "core", huijin_yi: 735.1, avg20_seed: 81.08}
+  - {code: "510310", tcode: "sh510310", name: "沪深300ETF易方达", index: "沪深300", group: "core", huijin_yi: 558.9, avg20_seed: 33.52}
+  - {code: "510050", tcode: "sh510050", name: "上证50ETF华夏", index: "上证50", group: "core", huijin_yi: 487.6, avg20_seed: 33.02}
+  - {code: "510330", tcode: "sh510330", name: "沪深300ETF华夏", index: "沪深300", group: "core", huijin_yi: 420.3, avg20_seed: 18.09}
+  - {code: "159919", tcode: "sz159919", name: "沪深300ETF嘉实", index: "沪深300", group: "core", huijin_yi: 355, avg20_seed: 23}
+  - {code: "512100", tcode: "sh512100", name: "中证1000ETF南方", index: "中证1000", group: "core", huijin_yi: 221.7, avg20_seed: 47.6}
+  - {code: "588080", tcode: "sh588080", name: "科创50ETF易方达", index: "科创50", group: "core", huijin_yi: 216.1, avg20_seed: 20.26}
+  - {code: "159915", tcode: "sz159915", name: "创业板ETF易方达", index: "创业板指", group: "core", huijin_yi: 170.2, avg20_seed: 105.95}
+  - {code: "510500", tcode: "sh510500", name: "中证500ETF南方", index: "中证500", group: "core", huijin_yi: 142.2, avg20_seed: 46.61}
+  - {code: "159845", tcode: "sz159845", name: "中证1000ETF华夏", index: "中证1000", group: "core", huijin_yi: 137.3, avg20_seed: 22.09}
+  - {code: "560010", tcode: "sh560010", name: "中证1000ETF广发", index: "中证1000", group: "core", huijin_yi: 105.5, avg20_seed: 13.35}
+  - {code: "510180", tcode: "sh510180", name: "上证180ETF华安", index: "上证180", group: "core", huijin_yi: 52.3, avg20_seed: 0.76}
+  - {code: "159629", tcode: "sz159629", name: "中证1000ETF富国", index: "中证1000", group: "core", huijin_yi: 36.3, avg20_seed: 6.21}
+  - {code: "510230", tcode: "sh510230", name: "金融ETF国泰", index: "上证180金融", group: "core", huijin_yi: 25.6, avg20_seed: 1.1}
+  - {code: "159922", tcode: "sz159922", name: "中证500ETF嘉实", index: "中证500", group: "core", huijin_yi: 23.1, avg20_seed: 4.6}
+  - {code: "512500", tcode: "sh512500", name: "中证500ETF华夏", index: "中证500", group: "core", huijin_yi: 20.5, avg20_seed: 5.27}
+  - {code: "515800", tcode: "sh515800", name: "中证800ETF汇添富", index: "中证800", group: "core", huijin_yi: 13.1, avg20_seed: 1}
+  - {code: "159952", tcode: "sz159952", name: "创业板ETF广发", index: "创业板指", group: "core", huijin_yi: 10.9, avg20_seed: 15.45}
+  - {code: "588050", tcode: "sh588050", name: "科创50ETF工银", index: "科创50", group: "core", huijin_yi: 9.7, avg20_seed: 3.57}
+  - {code: "159901", tcode: "sz159901", name: "深证100ETF易方达", index: "深证100", group: "core", huijin_yi: 7.2, avg20_seed: 3.88}
+  - {code: "588000", tcode: "sh588000", name: "科创50ETF华夏", index: "科创50", group: "watch", huijin_yi: null, avg20_seed: 107.25}
+  - {code: "159338", tcode: "sz159338", name: "中证A500ETF国泰", index: "中证A500", group: "watch", huijin_yi: null, avg20_seed: 38.2}
+  - {code: "512050", tcode: "sh512050", name: "A500ETF华夏", index: "中证A500", group: "watch", huijin_yi: null, avg20_seed: 12.74}
+  - {code: "159339", tcode: "sz159339", name: "A500ETF银华", index: "中证A500", group: "watch", huijin_yi: null, avg20_seed: 0.51}

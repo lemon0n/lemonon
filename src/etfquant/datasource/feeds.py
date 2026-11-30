@@ -31,6 +31,8 @@ from .. import config
 from . import akshare_adapter as live
 from .fetch import market as market_fetch
 from .fetch import national as national_fetch
+from .fetch import national_etf as national_etf_fetch
+from .fetch import national_flow as national_flow_fetch
 from .fetch import news as news_fetch
 from .fetch import sector as sector_fetch
 
@@ -212,6 +214,8 @@ CHAIN_USAGE = {
     'breadth': ('background', '可盘中刷新，仅展示'),
     'news': ('background', '可盘中刷新，仅展示'),
     'national': ('background', '周频披露，每日抓取即可'),
+    'national_etf': ('background', '可盘中刷新，仅展示'),
+    'national_flow': ('background', '日频归因，收盘后更新'),
     'global': ('background', '可盘中刷新，仅展示'),
     'premium': ('background', '可盘中刷新，仅展示'),
 }
@@ -230,9 +234,41 @@ CHAIN_CHANNELS = {
                        ('东财 000688', 'primary'), ('国证 399006', 'primary'),
                        ('近似 ff_proxy', 'secondary')],
     'national': [('上交所 curl', 'primary'), ('上交所 requests', 'secondary')],
+    'national_etf': [('腾讯实时', 'primary'), ('东财 ulist', 'secondary')],
+    'national_flow': [('上交所份额 curl', 'primary'),
+                      ('上交所份额 requests', 'secondary')],
     'global': [('新浪', 'primary'), ('腾讯', 'secondary')],
     'premium': [('东财 IOPV', 'primary'), ('新浪估值', 'secondary')],
 }
+
+
+def _probe_national_etf():
+    try:
+        cfg = national_etf_fetch.load_config() or {}
+        funds = (cfg.get('funds') or [])[:3]
+    except Exception:
+        funds = []
+    return [
+        _run('腾讯实时', lambda: national_etf_fetch.fetch_quotes(funds)),
+        _run('东财 ulist', lambda: national_etf_fetch._em_quotes(funds), 'secondary'),
+    ]
+
+
+def _probe_national_flow():
+    import datetime as _dt
+
+    def _last_weekday():
+        d = _now() - _dt.timedelta(days=1)
+        while d.weekday() >= 5:
+            d -= _dt.timedelta(days=1)
+        return d.strftime('%Y%m%d')
+
+    day = _last_weekday()
+    return [
+        _run('上交所份额 curl', lambda: national_fetch._fetch_day_curl(day)),
+        _run('上交所份额 requests',
+             lambda: national_fetch._fetch_day_requests(day), 'secondary'),
+    ]
 
 CHAINS = [
     dict(id='etf_daily', name='ETF 日线', probe=_probe_etf_daily),
@@ -244,6 +280,8 @@ CHAINS = [
     dict(id='news', name='财经快讯', probe=_probe_news),
     dict(id='sector_weights', name='行业权重', probe=_probe_sector_weights),
     dict(id='national', name='宽基份额', probe=_probe_national),
+    dict(id='national_etf', name='国家队重点ETF', probe=_probe_national_etf),
+    dict(id='national_flow', name='国家队归因', probe=_probe_national_flow),
     dict(id='global', name='外盘指数', probe=_probe_global),
     dict(id='premium', name='ETF 折溢价', probe=_probe_premium),
 ]
