@@ -1865,12 +1865,11 @@ function contributionSection(){
     return tr(['<b>'+(i+1)+'</b>', esc(x.name), col(x.chg),
       (x.flow.turnover!=null?f2(x.flow.turnover)+' 亿':f2(x.v)+' 亿'),
       (x.flow.share!=null?f2(x.flow.share)+'%':'—'),
-      ((x.contrib>0?'+':'')+f2(x.contrib)+'pp'),
-      (x.flow.chg!=null?'—':'—')]);
+      ((x.contrib>0?'+':'')+f2(x.contrib)+'pp')]);
   });
   return '<div class="grid2" style="align-items:start;margin-top:8px">'+
     '<div>'+box(bt('贡献度排名 · 板块（流通市值加权）')+
-      '<div class="rs-scroll">'+tbl(['#','板块','涨跌','成交额','占比','贡献度','国家'],body,['','','r','r','r','r',''])+'</div>'+
+      '<div class="rs-scroll">'+tbl(['#','板块','涨跌','成交额','占比','贡献度'],body,['','','r','r','r','r'])+'</div>'+
       '<div class="rs-note">贡献度 ≈ 板块流通市值 × 涨跌幅 / 全市场流通市值，单位百分点；'+esc(String(rows.length))+' 个板块。</div></div>')+'</div>';
 }
 
