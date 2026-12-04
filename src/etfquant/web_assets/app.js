@@ -3517,7 +3517,7 @@ function rsPageHTML(p,s1,adv){
   h+='<div class="box"><div id="rsReview" class="rs-note">加载中…</div></div>';
 
   h+='<div class="rs-sub">6. 新方向候选（受环境额度约束）</div>';
-  h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>状态</th><th>方向</th><th>ETF</th><th>代码</th><th class="r">5日超额</th><th class="r">20日超额</th><th class="r">板块评级</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table><div class="rs-note">候选池来自 config/candidates.yaml（26 只行业/主题 ETF），每日抓日线；已持仓自动排除、同主题只留一只。READY=板块 B+、5/20 日超额均为正且额度足够；WAIT_CONFIRMATION=等确认或额度不足；WATCH=观察；AVOID=走弱/黑名单；ABSTAIN=数据不足。候选只作研究参考，不等于必须买入。</div></div>';
+  h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>状态</th><th>方向</th><th>ETF</th><th>代码</th><th class="r">5日超额</th><th class="r">20日超额</th><th class="r">板块评级</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table><div class="rs-note">候选池来自 config/candidates.yaml（26 只行业/主题 ETF），每日抓日线；已持仓自动排除、同主题只留一只。READY=板块 B+、5/20 日超额均为正且额度足够；WAIT_CONFIRMATION=等确认或额度不足；WATCH=观察；AVOID=走弱/黑名单；ABSTAIN=数据不足。候选只作研究参考，不等于必须买入；* 表示板块资金流缺失时的相对强弱代理评级。</div></div>';
   h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>方向</th><th>代码</th><th>名称</th><th class="r">5日上涨占比</th><th class="r">20日上涨占比</th><th class="r">20日中位</th><th>建议</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table><div class="rs-note">候选来自研究范围（板块 B 级以上、非持仓、近 5 日不弱于大盘，同类别只留一只）；'+((D.meta&&D.meta.scope&&D.meta.scope!=='holdings')?('当前 scope='+esc(D.meta.scope)+'。'):('当前 scope=holdings：只研究已持仓，不生成候选。'))+'上涨占比是历史相似条件统计，不是收益保证。</div></div>';
   return h;
 }
@@ -3624,6 +3624,14 @@ function rsInit(){
     if(!LBARS[c]&&!RS_IDEA_TRIED[c]){ RS_IDEA_TRIED[c]=true; pending++; fetchBars(c,function(o){ LBARS[c]=o; done(); }); }
   });
   if(pending===0) rsAfterBars();
+  if(!window.__rsWatchdog){
+    window.__rsWatchdog=true;
+    setTimeout(function(){
+      if(!RS_PORT) return;
+      try{ rsRefreshPlanTable(); }catch(e){}
+      try{ rsRenderDetail(); }catch(e){}
+    },9000);
+  }
   if(!window.RS_RESIZE){
     window.RS_RESIZE=true;
     window.addEventListener('resize',function(){ if(RS_SELECTED) rsDrawChart(RS_SELECTED); });
@@ -3732,6 +3740,7 @@ function rsTab(btn){
 function rsRenderDetail(){
   var el=document.getElementById('rsDetail');
   if(!el) return;
+  if(!(RS_PLAN||[]).length&&RS_PORT){ try{ rsPlanRows(RS_PORT); }catch(e){} }
   var code=RS_SELECTED||((HOLD.rows&&HOLD.rows[0])?String(HOLD.rows[0].code):null);
   if(!code){ el.innerHTML='<div class="notice">当前没有持仓。</div>'; return; }
   var row=(HOLD.rows||[]).filter(function(x){ return String(x.code)===String(code); })[0]||{};
@@ -3791,9 +3800,11 @@ function rsRenderDetail(){
   if(l.ma20!=null&&n(l.ma5)>n(l.ma20)) conf.push('MACD/均线多头');
   if(n(l.vol_ratio)>1.2) conf.push('量能放大');
 
+  var envCap=(D.plan&&D.plan.total_target!=null)?n(D.plan.total_target):
+    ((D.market&&D.market.regime&&D.market.regime.fit_hi!=null)?n(D.market.regime.fit_hi):null);
   var paneOvw=''+
     '<div class="box"><div class="bt">进场检查（选股三步）</div><div class="rs-note" style="margin-top:0">'+
-    '环境：总仓位上限 '+(cap==null?'缺失':f2(cap)+'%')+'，上限不足时只做试错仓。<br>'+
+    '环境：总仓位上限 '+(envCap==null?'缺失：目标仓位表与阶段区间都不可用':f2(envCap)+'%')+'，上限不足时只做试错仓。<br>'+
     '第 1 步 底部震荡：'+tick(notNewLow===null?'数据不足':(notNewLow?'近 20 日未创新低':'仍在创新低'),notNewLow)+'<br>'+
     '第 2 步 放量突破：'+tick('均线多头（5>10>20）',maOk)+' '+tick('实体阳线、无长上影',bodyOk)+' '+tick('站上 120 日线',above120)+'<br>'+
     '第 3 步 回踩确认：'+tick('回踩不破关键位',stand)+' '+tick('缩量',shrink)+' '+(fake?'<span class="tag sell">✗ 假突破（放量下跌）</span>':'')+
@@ -4101,14 +4112,18 @@ function rsChanPoints(chan, rows){
     mark(sig.i,'1买',true);
   }
   if(pv&&!belowZd){
-    var recentLow=lows.length?Math.min.apply(null,lows.slice(-5)):null;
-    if(recentLow!=null&&recentLow>=pv.zd*0.98&&recentLow<=pv.zd*1.02&&last>pv.zd){
-      out.push('二买（回踩不破 ZD '+f3(pv.zd)+'）'); buy=true;
-      mark(rows.length-1,'2买',true);
+    var li=-1;
+    for(var i=Math.max(1,rows.length-10);i<rows.length-1;i++){
+      if(lows[i]<=lows[i-1]&&lows[i]<=lows[i+1]&&(!lows[i+2]||lows[i]<=lows[i+2])){ li=i; }
     }
-    if(last>pv.zg&&recentLow!=null&&recentLow>=pv.zg*0.99){
+    var rl=li>=0?lows[li]:null;
+    if(rl!=null&&rl>=pv.zd*0.98&&rl<=pv.zd*1.02&&last>pv.zd){
+      out.push('二买（回踩不破 ZD '+f3(pv.zd)+'，标注在回踩低点）'); buy=true;
+      mark(li,'2买',true);
+    }
+    if(last>pv.zg&&rl!=null&&rl>=pv.zg*0.99){
       out.push('三买（站上 ZG '+f3(pv.zg)+' 后回踩不破）'); buy=true;
-      mark(rows.length-1,'3买',true);
+      mark(li,'3买',true);
     }
   }
   if(pv&&last<pv.zd){ out.push('三卖（跌破 ZD 后未能收回）'); sell=true;
@@ -4222,13 +4237,11 @@ function rsChanText(code,l,pr,row){
     strokeTxt=(s1.px>s0.px?'向上':'向下')+'笔 '+f3(s0.px)+' → '+f3(s1.px)+
       '（'+(s1.px>s0.px?'+':'')+f2((s1.px/s0.px-1)*100)+'%）';
   }
-  var sigTxt=sig?sig.label:'无（既非背驰也无买卖点）';
-  var sigKind=sig?sig.label:null;
-
-  /* 借鉴两个 skill 的补充维度 */
   var ma20=closes.slice(-20).reduce(function(a,b){ return a+b; },0)/Math.min(20,closes.length);
   var ptype=rsPivotType(chan);
   var pts=rsChanPoints(chan, rows);
+  var sigTxt=sig?sig.label:(pts.buy||pts.sell?'无背驰；买卖点：'+pts.text:'无（既非背驰也无买卖点）');
+  var sigKind=sig?sig.label:(pts.buy?'买卖点':(pts.sell?'卖点':null));
   var vp=rsVolumePrice(rows);
   var cd=rsCandlePattern(rows);
   var cf=rsConfluence({structure:(sigKind==='底背驰'||pts.buy)?1:(sigKind==='顶背驰'||pts.sell)?-1:0,
@@ -4706,11 +4719,22 @@ function rsRenderReview(){
 /* 新方向候选：候选池来自 daily.candidates（页面展示，不进研究决策）。
    五态：READY=满足全部门禁；WAIT_CONFIRMATION=等确认/额度；WATCH=观察；
    AVOID=走弱或黑名单；ABSTAIN=数据不足。同一主题只留一只。 */
+function candidateProxyGrade(x){
+  var rs5=n(x.rs5), rs20=n(x.rs20);
+  var score=50+(isFinite(rs20)?rs20*1.5:0)+(isFinite(rs5)?rs5*0.5:0);
+  score=Math.max(0,Math.min(100,score));
+  var grade=score>=85?'S':(score>=75?'A':(score>=60?'B':(score>=50?'C':'D')));
+  return {score:Math.round(score),grade:grade,proxy:true};
+}
 function buildIdeas(){
   var held={}; (HOLD.rows||[]).forEach(function(r){ held[String(r.code)]=1; });
   var pl=D.plan||{};
+  var rg=(D.market&&D.market.regime)||{};
   var pos=(RS_PORT&&RS_PORT.positionPct!=null)?n(RS_PORT.positionPct):null;
-  var room=(pl.total_target!=null&&pos!=null)?pl.total_target-pos:null;
+  var cap=(pl.total_target!=null)?n(pl.total_target):
+    (rg.fit_hi!=null?n(rg.fit_hi):
+      ((rg.fit_lo!=null)?n(rg.fit_lo):65));
+  var room=(pos!=null)?cap-pos:null;
   var NOPE=['军工','传媒','游戏','次新'];
   var pool=(D.market&&D.market.candidates&&D.market.candidates.funds)||[];
   var out=[], seen={};
@@ -4719,20 +4743,26 @@ function buildIdeas(){
     if(held[c]) return;
     var sec=x.sector||'';
     var ss=(sec&&sec!=='黄金')?sectorScore(sec):null;
+    var gr=ss?{score:ss.score,grade:ss.grade,proxy:false}:candidateProxyGrade(x);
     var ex5=(x.rs5==null)?null:n(x.rs5);
     var ex20=(x.rs20==null)?null:n(x.rs20);
-    var grade=ss?ss.grade:'—';
     var state,why,risk;
     if(x.insufficient){ state='ABSTAIN'; why='日线不足 45 根，无法计算相对强弱'; risk='数据不足'; }
     else if(NOPE.some(function(w){ return String(x.name||'').indexOf(w)>=0||String(x.category||'').indexOf(w)>=0; })){
       state='AVOID'; why='策略黑名单（军工/传媒/游戏/次新不纳入）'; risk='不纳入候选';
-    }else if(ss&&ss.grade==='D'){ state='AVOID'; why='板块 '+sec+' '+ss.score+' 分 D 级'; risk='板块走弱'; }
-    else if(ex20!=null&&ex20<-5){ state='AVOID'; why='20日相对基准 '+(ex20>0?'+':'')+f2(ex20)+'pct，持续走弱'; risk='弱势不接'; }
-    else if(room==null){ state='WAIT_CONFIRMATION'; why='目标仓位表不可用，不推买入'; risk='缺额度'; }
-    else if(room<3){ state='WAIT_CONFIRMATION'; why='环境额度已用尽（剩余 '+f2(room)+'pct）'; risk='无额度不新增'; }
-    else if(ss&&(ss.grade==='S'||ss.grade==='A'||ss.grade==='B')&&ex5!=null&&ex5>0&&ex20!=null&&ex20>0){
+    }else if(gr.grade==='D'){ state='AVOID'; why='板块/相对强弱 '+gr.score+' 分 D 级'; risk='走弱不接'; }
+    else if(ex20!=null&&ex20<-5){ state='AVOID'; why='20日相对基准 '+((ex20>0?'+':'')+f2(ex20))+'pct，持续走弱'; risk='弱势不接'; }
+    else if(room==null){ state='WAIT_CONFIRMATION'; why='仓位区间不可用，按环境上限估算；不推买入'; risk='缺仓位表'; }
+    else if(room<3){
+      state=(room<0?'WAIT_CONFIRMATION':'WATCH');
+      why=(room<0?('当前仓位已超出目标 '+f2(-room)+'pct，先按计划减仓，不新增')
+                :('额度有限（剩余 '+f2(room)+'pct，阶段区间上沿 '+f2(cap)+'%），只观察不新增'));
+      risk='无额度不新增';
+    }
+    else if(ex5!=null&&ex5>0&&ex20!=null&&ex20>0&&(gr.grade==='S'||gr.grade==='A'||gr.grade==='B')){
       state='READY';
-      why='板块 '+sec+' '+ss.score+' 分 '+ss.grade+' 级；5日超额 +'+f2(ex5)+'pct，20日 +'+f2(ex20)+'pct';
+      why='评级 '+gr.score+' 分 '+gr.grade+' 级；5日超额 +'+f2(ex5)+'pct，20日 +'+f2(ex20)+'pct'+
+        (gr.proxy?'（板块资金流缺失，用相对强弱代理）':'');
       risk='跌破 MA10 止损';
     }else if(ex5!=null&&ex5>0){
       state='WAIT_CONFIRMATION';
@@ -4740,17 +4770,18 @@ function buildIdeas(){
       risk='等站上 MA10 与量能';
     }else{
       state='WATCH';
-      why=(ex5==null?'无足够相对强弱数据':'5日超额 '+(ex5>0?'+':'')+f2(ex5)+'pct，未转强');
+      why=(ex5==null?'无足够相对强弱数据':'5日超额 '+((ex5>0?'+':'')+f2(ex5))+'pct，未转强');
       risk='继续观察';
     }
     if(seen[x.category]) return;
     seen[x.category]=1;
     out.push({state:state,code:c,name:x.name,dir:x.category||sec,
-              ex5:ex5,ex20:ex20,grade:grade,score:ss?ss.score:null,
+              ex5:ex5,ex20:ex20,grade:gr.grade,score:gr.score,proxy:gr.proxy,
               why:why,risk:risk});
   });
   var rank={READY:0,WAIT_CONFIRMATION:1,WATCH:2,AVOID:3,ABSTAIN:4};
-  out.sort(function(a,b){ return (rank[a.state]||9)-(rank[b.state]||9); });
+  function rk(st){ return rank[st]==null?9:rank[st]; }
+  out.sort(function(a,b){ return rk(a.state)-rk(b.state); });
   return out.slice(0,8);
 }
 function ideaTag(st){
@@ -4773,7 +4804,7 @@ function rsRenderIdeas(){
     return '<tr><td>'+ideaTag(x.state)+'</td><td>'+esc(x.dir||'')+'</td>'+
       '<td>'+esc(x.name||'')+'</td><td>'+esc(x.code)+'</td>'+
       '<td class="r">'+ex(x.ex5)+'</td><td class="r">'+ex(x.ex20)+'</td>'+
-      '<td class="r">'+esc(x.grade)+(x.score!=null?' '+x.score:'')+'</td>'+
+      '<td class="r">'+esc(x.grade)+(x.proxy?'*':'')+(x.score!=null?' '+x.score:'')+'</td>'+
       '<td>'+esc(x.why)+'</td><td>'+esc(x.risk)+'</td></tr>';
   }).join('');
 }
