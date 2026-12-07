@@ -3374,11 +3374,9 @@ function rsPageHTML(p,s1,adv){
     ('候选数据日 '+esc(cdate)+'（背景），分析基准 '+esc(cdd)+'；按日期纪律只作观察。'):'';
   var roomNote=(D.plan&&D.plan.total_target!=null&&p.positionPct!=null)?
     ('当前计划总仓位 '+f2(D.plan.total_target)+'%，剩余额度 '+f2(D.plan.total_target-p.positionPct)+'pct；'):'';
-  var scopeNote=((D.meta&&D.meta.scope&&D.meta.scope!=='holdings')?
-    ('当前 scope='+esc(D.meta.scope)+'。'):
-    ('当前 scope=holdings：以下仅为观察池，不进入研究决策，也不能据此新建仓。'));
+  var candNote=roomNote+cDateNote;
   h+='<div class="rs-sub">6. 新方向候选（受环境额度约束）</div>';
-  h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>状态</th><th>方向</th><th>ETF</th><th>代码</th><th class="r">5日超额</th><th class="r">20日超额</th><th class="r">板块评级</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table><div class="rs-note">'+roomNote+cDateNote+scopeNote+'</div></div>';
+  h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>状态</th><th>方向</th><th>ETF</th><th>代码</th><th class="r">5日超额</th><th class="r">20日超额</th><th class="r">板块评级</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table>'+(candNote?'<div class="rs-note">'+candNote+'</div>':'')+'</div>';
   return h;
 }
 function rsAfterBars(){
