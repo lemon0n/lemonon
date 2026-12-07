@@ -1,43 +1,30 @@
 {
   "ok": true,
   "status": "APPROVED",
-  "ran_at": "2026-12-04 09:41:29",
+  "ran_at": "2026-12-07 13:58:12",
   "mode": "agent",
-  "data_date": "2026-12-03",
-  "run_date": "2026-12-04",
-  "expected_data_date": "2026-12-03",
+  "data_date": "2026-12-04",
+  "run_date": "2026-12-07",
+  "expected_data_date": "2026-12-04",
   "data_stale": false,
-  "quote_dates": {
-    "158041": "2026-12-03",
-    "159322": "2026-12-03",
-    "512000": "2026-12-03",
-    "512630": "2026-12-03",
-    "588170": "2026-12-03"
-  },
+  "quote_dates": {},
   "stale_assets": [],
   "degraded": false,
   "synthetic": false,
-  "levels": 5,
-  "level_count": {
-    "ADD": 1,
-    "HOLD": 4
-  },
-  "action_count": {
-    "BUY": 1
-  },
-  "orders": 1,
+  "levels": 0,
+  "level_count": {},
+  "action_count": {},
+  "orders": 0,
   "skipped": [],
   "fallback": [
-    "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）",
-    "未配置公开观察池：页面只展示市场与持仓"
+    "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
   ],
   "source": {
     "live": true,
     "degraded": false,
     "synthetic": false,
     "fallback": [
-      "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）",
-      "未配置公开观察池：页面只展示市场与持仓"
+      "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
     ]
   },
   "validation": {
@@ -45,14 +32,14 @@
     "violations": []
   },
   "feeds": {
-    "checked_at": "2026-12-04 09:38:44",
+    "checked_at": "2026-12-07 13:50:25",
     "summary": {
-      "OK": 10,
-      "PARTIAL": 1,
+      "OK": 8,
+      "PARTIAL": 2,
       "FALLBACK": 5,
-      "FAIL": 0
+      "FAIL": 1
     },
-    "ok": true,
+    "ok": false,
     "healthy": false,
     "bad": [
       {
@@ -63,6 +50,11 @@
       {
         "id": "spot",
         "name": "ETF 实时价",
+        "status": "FALLBACK"
+      },
+      {
+        "id": "indices",
+        "name": "指数点位",
         "status": "FALLBACK"
       },
       {
@@ -78,16 +70,16 @@
       {
         "id": "premium",
         "name": "ETF 折溢价",
-        "status": "FALLBACK"
+        "status": "FAIL"
       }
     ]
   },
   "research": {
     "status": "APPROVED",
-    "run_id": "093848_fbfaae5f"
+    "run_id": "135027_26318076"
   },
-  "run_id": "093848_fbfaae5f",
-  "input_hash": "sha256:099a04284c33bef1c79364ba555d8e0b2555a5b792112f70050381f913c98e7d",
+  "run_id": "135027_26318076",
+  "input_hash": "sha256:cd6faee632d9af90a8a17c5c9490d91859abc8c5c9b23923d8adacf9f4d6ecf1",
   "config_hash": null,
-  "html": "D:\\缓存\\其他\\L-mx\\repo\\web\\index.html"
+  "html": "/workspace/web/index.html"
 }
