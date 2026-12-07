@@ -279,7 +279,7 @@ def build():
             elif ratio >= 1.3:
                 signal = '活跃但证据不足'
             else:
-                signal = '没看出'
+                signal = '未放量'
         rows.append(dict(
             code=code, name=f.get('name'), index=f.get('index'),
             group=f.get('group'), huijin_yi=f.get('huijin_yi'),
@@ -297,8 +297,11 @@ def build():
     surge = sum(1 for r in rows if (r['ratio'] or 0) >= 1.8)
     net_total = round(sum(float(r['net_yi'] or 0) for r in rows), 2)
     ratio_all = round(total / (base_total * done), 2) if base_total and done >= 0.05 else None
-    verdict = '没看出'
-    if ratio_all is not None:
+    verdict = '未到判定时点'
+    if ratio_all is None:
+        verdict_reason = ('20 日均额缺失，无法计算放量倍数' if not base_total
+                          else '成交进度 %.1f%%，不足 5%%，暂不计算放量倍数' % (done * 100))
+    else:
         if ratio_all >= 1.8 and net_total > 0:
             verdict = '强信号'
         elif ratio_all >= 1.3 and net_total > 0:
@@ -307,6 +310,9 @@ def build():
             verdict = '放量但方向不对'
         elif ratio_all >= 1.3:
             verdict = '活跃但证据不足'
+        else:
+            verdict = '未放量'
+        verdict_reason = '放量 %.2f×，主动净买入 %+.2f 亿' % (ratio_all, net_total)
     doc = dict(
         schema=1,
         fetched_at=now.strftime('%Y-%m-%d %H:%M:%S'),
@@ -320,7 +326,8 @@ def build():
               '不是申赎/官方资金；汇金持仓为停止披露前的历史标签；量价推测仅供参考'),
         totals=dict(amount_yi=round(total, 2), base20_yi=round(base_total, 2),
                     ratio=ratio_all, net_yi=net_total, surge=surge,
-                    count=len(rows), verdict=verdict),
+                    count=len(rows), verdict=verdict,
+                    verdict_reason=verdict_reason),
         funds=rows,
         errors=[] if quotes else ['腾讯实时行情失败，本表无数据'],
     )

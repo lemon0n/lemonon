@@ -77,6 +77,24 @@ def test_preopen_uses_prev_session(tmp_path, monkeypatch):
     assert d['phase'] == '盘前'
 
 
+def test_early_session_verdict_explains_why(tmp_path, monkeypatch):
+    """开盘不足 5% 不计算放量倍数，结论必须写明原因，不能只写「没看出」。"""
+    now = datetime.datetime(2026, 11, 27, 9, 30,
+                            tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+    _patch(tmp_path, monkeypatch, now)
+    monkeypatch.setattr(national_etf, 'fetch_quotes', lambda funds: {
+        '510300': dict(price=4.0, pct=0.3, amount_yi=5.0, outer=3.0, inner=2.0,
+                       shares_yi=500.0, ts='20261127093000', quote_date='2026-11-27'),
+        '510050': dict(price=3.0, pct=0.1, amount_yi=1.0, outer=0.6, inner=0.4,
+                       shares_yi=100.0, ts='20261127093000', quote_date='2026-11-27'),
+    })
+    assert national_etf.main() == 0
+    d = json.load(open(str(tmp_path / 'national_etf.json'), encoding='utf-8'))
+    assert d['totals']['ratio'] is None
+    assert d['totals']['verdict'] == '未到判定时点'
+    assert '不足 5%' in d['totals']['verdict_reason']
+
+
 def test_signal_thresholds():
     assert national_etf._done_ratio(
         datetime.datetime(2026, 11, 27, 10, 30)) == 0.25

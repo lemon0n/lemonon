@@ -54,6 +54,17 @@ def test_conflict_index_up_but_flow_out():
     assert any('主力资金净流出' in c for c in syn['conflicts'])
 
 
+def test_national_without_ratio_does_not_affect_score():
+    """开盘不足 5% 时国家队结论未成立，不参与综合分。"""
+    early = _market()
+    early['national_etf']['totals'] = dict(verdict='未到判定时点', ratio=None,
+                                           amount_yi=10.0, net_yi=1.0, surge=0)
+    absent = _market()
+    absent['national_etf']['totals'] = dict(verdict=None, ratio=None,
+                                            amount_yi=10.0, net_yi=1.0, surge=0)
+    assert market_insight.synthesize(early)['score'] == market_insight.synthesize(absent)['score']
+
+
 def test_missing_core_data_marks_unavailable():
     syn = market_insight.synthesize(dict(breadth={}))
     assert syn['available'] is False
