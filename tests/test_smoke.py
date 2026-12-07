@@ -214,9 +214,12 @@ def test_portfolio_page_blocks_present(demo_page):
     """持仓页八个块与两处计算说明都在；不再有写死的行业表与旧判定。"""
     d, s = demo_page
     for txt in ('进场检查（选股三步）', '三周期', '底部评分', '顶部风险',
-                '复盘对照', '均线各自管什么：', '资金项按成交占比',
-                '今天动什么', '什么情况下改判'):
+                '复盘对照', '今天动什么', '什么情况下改判'):
         assert txt in s, txt
+    for gone in ('均线各自管什么：', '资金项按成交占比',
+                 '情景只写触发条件与对应动作',
+                 '技术项用该板块持仓 ETF 的周线排列代理'):
+        assert gone not in s, gone
     assert 'RS_SECTOR_MAP' not in s
     assert 'function rsVerdict(' not in s
     assert 'function rsRenderWeekly(' not in s

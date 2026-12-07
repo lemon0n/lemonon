@@ -154,9 +154,9 @@ def synthesize(market):
         gaps.append('主力资金')
     if p['zt'] is not None and p['dt'] is not None:
         score_parts.append((max(0, min(100, 50 + (p['zt'] - p['dt'] * 3) * 0.8)), 0.10))
-    if nat['verdict']:
+    if nat['verdict'] and nat['ratio'] is not None:
         score_parts.append(({'强信号': 80, '有迹象': 65, '活跃但证据不足': 50,
-                             '放量但方向不对': 35, '没看出': 45}.get(nat['verdict'], 50), 0.10))
+                             '放量但方向不对': 35, '未放量': 45}.get(nat['verdict'], 50), 0.10))
     if sent.get('score') is not None:
         score_parts.append((max(0, min(100, _n(sent.get('score'), 50))), 0.10))
     elif ns.get('score') is not None:

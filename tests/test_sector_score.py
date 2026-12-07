@@ -12,8 +12,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, 'src', 'etfquant', 'web_assets', 'app.js')
 NODE = shutil.which('node')
 
-NAMES = ['rsClamp', 'rsFindFlow', 'rsAvgShare', 'rsPolicyScore', 'sectorScore',
-         'sectorCapOf', 'coverageText', 'rotationSignals']
+NAMES = ['rsClamp', 'rsFindFlow', 'rsFlowDate', 'rsFlowAligned', 'rsAvgShare',
+         'rsPolicyScore', 'sectorScore', 'sectorCapOf', 'coverageText',
+         'rotationSignals']
 
 
 def _fn(src, name):

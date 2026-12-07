@@ -12,7 +12,7 @@ APP = os.path.join(ROOT, 'src', 'etfquant', 'web_assets', 'app.js')
 NODE = shutil.which('node')
 
 NAMES = ['rsEma', 'rsMacd', 'rsMonthly', 'rsMaLast', 'legScore', 'maOf',
-         'rsSectorMap', 'rsFindFlow', 'rxNoop']
+         'rsSectorMap', 'rsFindFlow', 'rsFlowDate', 'rsFlowAligned', 'rxNoop']
 
 
 def _fn(src, name):

@@ -108,6 +108,7 @@ data/runs/<trade_date>/<HHMMSS>_<hash8>/
 | `TURNOVER` | REPAIRABLE | 单日换手超限 |
 | `TRADE_BELOW_BAND` | REPAIRABLE | 变化小于不换仓带，应改 HOLD |
 | `MISSING_EXECUTION_RULE` | REPAIRABLE | 没有条件式执行规则 |
+| `BATCH_RULE_CONFLICT` | REPAIRABLE | 多批执行的首批比例不小于本次目标增量（首批必须 < 增量） |
 | `MISSING_HELD` / `CURRENT_WEIGHT_MISMATCH` | REPAIRABLE | 漏持仓 / 当前权重与快照不一致 |
 
 `config/risk_policy.yaml` **不得比 `config/risk.yaml` 更宽松**；`policy.consistency_issues()`

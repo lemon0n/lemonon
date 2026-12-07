@@ -141,5 +141,21 @@ def test_repair_disabled_marks_rejected():
     assert result.status == 'REJECTED'
 
 
+def test_first_batch_equal_to_delta_is_repairable():
+    ctx = H.context(positions=[H.position('510300', weight=0.2)])
+    t = H.trade('510300', 'ADD', 0.2, 0.3, evidence_id=H.ev(ctx),
+                execution_rule='分两批，首批不超过 10%')
+    result = _check(ctx, [t], cash=0.7)
+    assert 'BATCH_RULE_CONFLICT' in _codes(result)
+
+
+def test_first_batch_below_delta_passes():
+    ctx = H.context(positions=[H.position('510300', weight=0.2)])
+    t = H.trade('510300', 'ADD', 0.2, 0.3, evidence_id=H.ev(ctx),
+                execution_rule='分两批，首批 5%，第二批 5%')
+    result = _check(ctx, [t], cash=0.7)
+    assert 'BATCH_RULE_CONFLICT' not in _codes(result)
+
+
 def test_policy_is_not_looser_than_risk_yaml():
     assert policy.consistency_issues() == []

@@ -54,6 +54,14 @@ def test_conflict_index_up_but_flow_out():
     assert any('主力资金净流出' in c for c in syn['conflicts'])
 
 
+def test_national_without_ratio_does_not_affect_score():
+    m = _market()
+    m['national_etf']['totals'].update(verdict='未到判定时点', ratio=None)
+    syn = market_insight.synthesize(m)
+    assert syn['available'] is True
+    assert any('未到判定时点' in b['v'] for b in syn['bullets'] if b['k'] == '国家队')
+
+
 def test_missing_core_data_marks_unavailable():
     syn = market_insight.synthesize(dict(breadth={}))
     assert syn['available'] is False

@@ -77,6 +77,23 @@ def test_preopen_uses_prev_session(tmp_path, monkeypatch):
     assert d['phase'] == '盘前'
 
 
+def test_early_session_verdict_explains_why(tmp_path, monkeypatch):
+    now = datetime.datetime(2026, 11, 27, 9, 30,
+                            tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+    _patch(tmp_path, monkeypatch, now)
+    monkeypatch.setattr(national_etf, 'fetch_quotes', lambda funds: {
+        '510300': dict(price=4.0, pct=0.5, amount_yi=8.0, outer=4.0, inner=4.0,
+                       shares_yi=500.0, ts='20261127093000', quote_date='2026-11-27'),
+        '510050': dict(price=3.0, pct=0.2, amount_yi=2.0, outer=1.0, inner=1.0,
+                       shares_yi=100.0, ts='20261127093000', quote_date='2026-11-27'),
+    })
+    assert national_etf.main() == 0
+    d = json.load(open(str(tmp_path / 'national_etf.json'), encoding='utf-8'))
+    assert d['totals']['ratio'] is None
+    assert d['totals']['verdict'] == '未到判定时点'
+    assert '不足 5%' in d['totals']['verdict_reason']
+
+
 def test_signal_thresholds():
     assert national_etf._done_ratio(
         datetime.datetime(2026, 11, 27, 10, 30)) == 0.25
