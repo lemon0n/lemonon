@@ -2878,10 +2878,30 @@ function orderTicket(r,targetW,total,opt){
   var amt=Math.abs(delta)*limit;
   out.delta=delta;
   out.fee=Math.max(5,amt*0.00005)+amt*0.0001;
-  out.first=(side==='sell')?Math.max(100,Math.floor(Math.abs(delta)*0.5/100)*100):null;
+  /* 卖出默认先卖一半；研究写明「首批 X%」时按研究口径，买卖一致。 */
+  var firstPct=(opt.firstPct!=null&&n(opt.firstPct)>0&&n(opt.firstPct)<100)?n(opt.firstPct):null;
+  if(firstPct!=null){
+    /* 首批是按「占总资产 X%」给的目标，不是占本次差额的 X%。 */
+    var fs=Math.floor(total*firstPct/100/limit/100)*100;
+    if(fs<100){ fs=100; out.note=(out.note?out.note+'；':'')+'首批按最小 100 份整数手'; }
+    /* 首批已经覆盖全部差额 -> 实际是一次执行，不再标「首批」。 */
+    out.first=(fs>=Math.abs(delta))?null:fs;
+  }else{
+    out.first=(side==='sell')?Math.max(100,Math.floor(Math.abs(delta)*0.5/100)*100):null;
+  }
   out.tradable=true;
   out.note=out.note||'';
   return out;
+}
+/* 研究执行规则里的首批比例；只认「首批/第一批 + 数字%」，不猜自然语言。 */
+function firstBatchPctOf(t){
+  if(!t) return null;
+  var text=String(t.trigger||'')+' '+String(t.execution_rule||'');
+  if(!/分两批|分三批|分批|第二批/.test(text)) return null;
+  var m=text.match(/(?:首批|第一批)[^0-9%]{0,12}(\d+(?:\.\d+)?)\s*%/);
+  if(!m) return null;
+  var v=Number(m[1]);
+  return (v>0&&v<100)?v:null;
 }
 /* ---------------- 持仓的目标仓位补算 ----------------
    后端只给 legs 里的代码，而持仓常有不在这批里的标的（行业主题、债券、海外）。
@@ -3089,7 +3109,7 @@ function applyRowDecision(x,total){
   }
   /* 没有日线不生成订单：目标只是参考，不能据此下单 */
   x.order=(x.target==null||x.structTarget)?{note:x.structTarget?'行情未到，暂不挂单':'目标缺失'}
-    :orderTicket(x.r,x.target,total,{});
+    :orderTicket(x.r,x.target,total,{firstPct:firstBatchPctOf(it.trade)});
 }
 
 /* 每只持仓的计划行；板块上限由 S7 的 sectorCapOf 接管，未接入时只受单只上限约束 */
@@ -3563,7 +3583,8 @@ function rsDetailFallback(code,row){
   var w=(curW!=null)?f2(curW)+'%':'—';
   var tgt=(pr.target!=null)?f2(pr.target)+'%':(pr.structTarget?'结构目标待定':'—');
   var opTxt=o.delta!=null?((o.delta>0?'买 ':'卖 ')+Math.abs(o.delta).toLocaleString()+' 份'+
-      (o.limit!=null?'，挂 '+f3(o.limit):'')):(pr.text||o.note||'等待确认');
+      (o.limit!=null?'，挂 '+f3(o.limit):'')+
+      (o.first?('，首批 '+o.first.toLocaleString()+' 份'):'')):(pr.text||o.note||'等待确认');
   var bars=LBARS[String(code)];
   var state=bars?'日线不足 30 根':'日线未取到';
   return '<div class="rs-verdict"><div class="vh">'+

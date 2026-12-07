@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
 from .domain import (Action, ProposalOutput, RiskResult, RiskViolation,
@@ -22,6 +23,34 @@ from .domain import (Action, ProposalOutput, RiskResult, RiskViolation,
 WEIGHT_TOL = 1e-3          # 模型权重保留 4 位小数，8 只相加的舍入误差上限
 EPS = 1e-9
 EXECUTABLE = {Action.BUY, Action.ADD, Action.SELL, Action.REDUCE, Action.EXIT}
+
+# 执行规则里的首批比例：只认「首批/第一批/首笔 + 数字%」这一种确定写法。
+_FIRST_BATCH = re.compile(r'(?:首批|第一批|首笔|第一次建仓)[^0-9%]{0,12}(\d+(?:\.\d+)?)\s*%')
+_BATCH_WORDS = ('分两批', '分 2 批', '分三批', '分 3 批', '两批', '第二批', '分批')
+
+
+def first_batch_conflict(trade) -> tuple[float, float] | None:
+    """首批比例 ≥ 本次目标增量，却写成多批执行 -> (首批%, 增量%)。
+
+    典型矛盾：「目标 0→10%，分两批，首批不超过 10%」：首批已经等于全部增量，
+    第二批不存在。这是算术矛盾，不是投资判断，必须退回模型自己改。
+    """
+    text = '%s %s' % (trade.trigger or '', trade.execution_rule or '')
+    if not any(w in text for w in _BATCH_WORDS):
+        return None
+    m = _FIRST_BATCH.search(text)
+    if not m:
+        return None
+    try:
+        first = float(m.group(1))
+    except ValueError:
+        return None
+    delta = abs(float(trade.target_weight) - float(trade.current_weight)) * 100
+    if delta <= EPS:
+        return None
+    if first >= delta - 0.01:
+        return first, delta
+    return None
 
 
 def _now() -> str:
@@ -200,6 +229,14 @@ def risk_check(proposal: ProposalOutput, context: dict, policy: dict, *,
             violations.append(RiskViolation(
                 code='MISSING_EXECUTION_RULE', severity='REPAIRABLE', symbol=t.symbol,
                 message='缺少执行条件（没有盘口时只能给条件式规则）'))
+        conflict = first_batch_conflict(t)
+        if conflict:
+            first, delta = conflict
+            violations.append(RiskViolation(
+                code='BATCH_RULE_CONFLICT', severity='REPAIRABLE', symbol=t.symbol,
+                message='首批比例不小于本次目标增量，却写成多批执行',
+                observed='首批 %.2f%% / 本次增量 %.2f%%' % (first, delta),
+                required='首批 < 本次增量，并写明第二批比例'))
 
     # ---- 持仓一致性：已持有资产不允许在建议里被"忘记" ----
     traded = {t.symbol for t in proposal.trades}

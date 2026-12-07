@@ -76,6 +76,25 @@ def test_missing_execution_rule():
     assert 'MISSING_EXECUTION_RULE' in _codes(result)
 
 
+def test_first_batch_equal_to_delta_is_repairable():
+    """目标增量 10%、分两批、首批 10%：第二批不存在，必须退回修复。"""
+    ctx = H.context(positions=[H.position('510300', weight=0.0)])
+    t = H.trade('510300', 'ADD', 0.0, 0.1, evidence_id=H.ev(ctx),
+                execution_rule='限价买入，分两批，首批不超过 10%')
+    t = dict(t, trigger='首批 10% 限价买入；回踩不破再补第二批')
+    result = _check(ctx, [t], cash=0.9)
+    assert 'BATCH_RULE_CONFLICT' in _codes(result)
+    assert result.status == 'NEEDS_REPAIR'
+
+
+def test_first_batch_below_delta_passes():
+    ctx = H.context(positions=[H.position('510300', weight=0.0)])
+    t = H.trade('510300', 'ADD', 0.0, 0.1, evidence_id=H.ev(ctx),
+                execution_rule='限价买入，分两批，首批 5%，确认后补 5%')
+    result = _check(ctx, [t], cash=0.9)
+    assert 'BATCH_RULE_CONFLICT' not in _codes(result)
+
+
 def test_unknown_symbol_is_fatal():
     ctx = H.context()
     t = H.trade('999999', 'BUY', 0.0, 0.1, evidence_id=H.ev(ctx))
