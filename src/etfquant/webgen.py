@@ -462,7 +462,10 @@ def build_data(market, sectors, regime, legs, cfg, meta, packet=None, decision=N
                     available=bool(market.get('available')),
                     reason=market.get('reason'), errors=market.get('errors') or [],
                     indices=market.get('indices'),
-                    breadth=breadth, distribution=market.get('distribution'),
+                    breadth=breadth,
+                    breadth_as_of=(market.get('data_date') or
+                                   (market.get('fetched_at') or '')[:10] or None),
+                    distribution=market.get('distribution'),
                     sentiment=sentiment,
                     rotation=market.get('rotation') or dict(leaders=[], laggards=[], note=''),
                     premium=market.get('premium') or dict(available=False,
