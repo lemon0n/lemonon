@@ -234,7 +234,7 @@ SHELL = '''<!DOCTYPE html>
       <span id="flash" class="flash"></span>
       <span id="statusBadge" class="badge"></span>
       <span id="srcBadge" class="badge"></span>
-      <button id="btnRefresh" class="btn-refresh" onclick="refreshQuotes()" title="用免费行情接口拉取最新价格">刷新行情</button>
+      <button id="btnRefresh" class="btn-refresh" onclick="refreshQuotes()" title="用腾讯行情接口拉取最新价格">刷新行情</button>
       <span class="dot"></span><span id="updateTime">最新更新 —</span>
     </div>
   </div>

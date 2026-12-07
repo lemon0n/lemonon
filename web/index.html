@@ -428,7 +428,7 @@ a.inl:hover{color:var(--blue);border-bottom-style:solid}
       <span id="flash" class="flash"></span>
       <span id="statusBadge" class="badge"></span>
       <span id="srcBadge" class="badge"></span>
-      <button id="btnRefresh" class="btn-refresh" onclick="refreshQuotes()" title="用免费行情接口拉取最新价格">刷新行情</button>
+      <button id="btnRefresh" class="btn-refresh" onclick="refreshQuotes()" title="用腾讯行情接口拉取最新价格">刷新行情</button>
       <span class="dot"></span><span id="updateTime">最新更新 —</span>
     </div>
   </div>
@@ -1346,25 +1346,6 @@ function parseTencent(syms){
                                  +stamp.slice(8,10),+stamp.slice(10,12),+stamp.slice(12,14));
   return got;
 }
-/* 新浪：var hq_str_sh510300="沪深300ETF,4.030,4.050,...,YYYY-MM-DD,15:00:00,00" */
-function parseSina(syms){
-  var got=0, stamp='';
-  syms.forEach(function(sym){
-    var raw=window['hq_str_'+sym];
-    if(typeof raw!=='string') return;
-    var a=raw.split(',');
-    if(a.length<6) return;
-    var last=parseFloat(a[3]), prev=parseFloat(a[2]);
-    if(!isFinite(last)||last<=0) return;
-    got++; applyQuote(sym.slice(-6), last, prev, a[0]);
-    if(a[30] && a[31] && a[30].length===10){
-      var t=a[30]+' '+a[31];
-      if(t>stamp) stamp=t;
-    }
-  });
-  if(stamp) D.meta.quote_at=stamp;
-  return got;
-}
 function refreshQuotes(){
   var codes=(D.legs||[]).map(function(l){ return String(l.code); })
     .concat((HOLD.rows||[]).map(function(r){ return String(r.code); }))
@@ -1377,7 +1358,7 @@ function refreshQuotes(){
   function finish(got){
     if(btn){ btn.disabled=false; btn.textContent='刷新行情'; }
     if(!got){
-      flash('刷新失败：免费行情接口暂不可用（腾讯 / 新浪均无响应），页面保留上次数据', true);
+      flash('刷新失败：腾讯行情接口暂不可用，页面保留上次数据', true);
       return;
     }
     var ts=nowStr();
@@ -1387,11 +1368,7 @@ function refreshQuotes(){
     flash('已刷新 '+got+' 只最新价 · '+(q||ts));
   }
   loadScript('https://qt.gtimg.cn/q='+syms.join(','), 'gbk', function(ok){
-    var got=ok?parseTencent(syms):0;
-    if(got){ finish(got); return; }
-    loadScript('https://hq.sinajs.cn/list='+syms.join(','), 'gbk', function(ok2){
-      finish(ok2?parseSina(syms):0);
-    });
+    finish(ok?parseTencent(syms):0);
   });
 }
 
@@ -1476,11 +1453,8 @@ function ensureHoldQuotes(done){
   if(!codes.length){ if(done) done(); return; }
   var syms=codes.map(tSym);
   loadScript('https://qt.gtimg.cn/q='+syms.join(','),'gbk',function(ok){
-    if(ok&&parseTencent(syms)){ if(done) done(); return; }
-    loadScript('https://hq.sinajs.cn/list='+syms.join(','),'gbk',function(ok2){
-      if(ok2) parseSina(syms);
-      if(done) done();
-    });
+    if(ok) parseTencent(syms);
+    if(done) done();
   });
 }
 /* 近 60 日收盘价（腾讯 K 线，JSONP）；失败返回 null，不影响持仓盈亏 */
@@ -1953,7 +1927,7 @@ function candidateTable(cands){
 /* 零持仓首屏：全现金组合；只给研究候选，绝不生成订单 */
 function portfolioNav(){
   return '<nav class="portfolio-nav" aria-label="持仓分析分区">'+[
-    ['research','模型结论'],['overview','组合概览'],['holdings','逐仓分析'],
+    ['overview','组合概览'],['holdings','逐仓分析'],
     ['drivers','市场与外部驱动'],['structure','结构与回溯']
   ].map(function(x){return '<button type="button" onclick="scrollPortfolioSection(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</nav>';
 }
@@ -1989,8 +1963,6 @@ function page5CashOnly(h,p,s1,adv){
     '</div>';
   h+=marketPulseSection();
   h+=fundFlowSection();
-
-  h+=planSection(true);
   h+='</section>';
 
   h+='<section id="portfolio-holdings" class="portfolio-section">'+secLg('逐仓分析')+
@@ -1998,7 +1970,7 @@ function page5CashOnly(h,p,s1,adv){
 
   h+='<section id="portfolio-drivers" class="portfolio-section">'+secLg('市场与外部驱动')+
     marketEvidenceSection();
-  var cashCands=candidateRows(adv,p,pdec);
+  var cashCands=candidateRows(adv,p,PDEC);
   if(cashCands.length){
     h+=sec('建仓候选')+candidateTable(cashCands);
   }
@@ -2032,13 +2004,36 @@ function _barsFromTencent(arr){
           lows:arr.map(function(x){ return parseFloat(x[4]); }),
           vols:arr.map(function(x){ return parseFloat(x[5]); })};
 }
+/* 浏览器补取的日线/周线必须截到本次分析日，避免用比服务端更新的一根 K 线重算结论。 */
+function analysisDate(){
+  return (D&&D.meta&&(D.meta.data_date||D.meta.expected_data_date))||'';
+}
+function capBarsToDate(b,cap){
+  if(!b||!cap||!b.dates||!b.dates.length) return b;
+  var idx=[],i;
+  for(i=0;i<b.dates.length;i++){
+    var d=String(b.dates[i]||'');
+    if(!d) return b;                 /* 无日期无法判定，保持原样 */
+    if(d<=cap) idx.push(i);
+  }
+  if(!idx.length) return null;
+  if(idx.length===b.dates.length) return b;
+  var out={};
+  ['dates','opens','closes','highs','lows','vols'].forEach(function(k){
+    var a=b[k]||[];
+    out[k]=idx.map(function(j){ return a[j]; });
+  });
+  return out;
+}
 function fetchBars(code,cb){
   var db=(D.demo_positions&&D.demo_positions.bars)||{};
   var row=db[String(code)];
-  if(row&&row.closes&&row.closes.length>=20){ cb(row); return; }   /* demo：本地日线 */
+  var cap=analysisDate();
+  if(row&&row.closes&&row.closes.length>=20){ cb(capBarsToDate(row,cap)); return; }   /* demo：本地日线 */
   fetchBarsTencent(code,function(b){
+    b=capBarsToDate(b,cap);
     if(b&&b.closes&&b.closes.length>=20){ cb(b); return; }
-    fetchBarsEm(code,function(b2){ cb(b2||b||null); });
+    fetchBarsEm(code,function(b2){ cb(capBarsToDate(b2||b||null,cap)); });
   });
 }
 function fetchBarsTencent(code,cb){
@@ -2867,63 +2862,6 @@ function natSectorHTML(name){
     '<div class="rs-scroll">'+tbl(['ETF','指数权重','放量','成交额','信号'],rows)+'</div></div>';
 }
 
-/* ---------------- v3 仓位运营：状态 → 目标 → 差额 ----------------
-   只解释「目标多少、现在多少、差多少、今天该不该动」，不生成订单；
-   规则动作仍以 methodology.decide 为准。 */
-function planSection(compact){
-  var pl=D.plan;
-  if(!pl||!pl.items||!pl.items.length) return '';
-  var p=calcPort();
-  var locked=!(HOLD.rows||[]).length;
-  var cur=(!locked&&p.complete)?p.positionPct:null;
-  var gap=cur==null?null:pl.total_target-cur;
-  var thr=n(pl.gap_threshold,3);
-  var verdict;
-  if(cur==null) verdict='未解锁持仓：仅显示目标仓位，解锁后自动计算差额';
-  else if(Math.abs(gap)<thr) verdict='差额 '+f2(gap)+'pct，小于 '+f2(thr)+'pct，今日不动';
-  else if(gap>0) verdict='低于目标 '+f2(gap)+'pct，按确认条件分批补，不是一次性满仓';
-  else verdict='超出目标 '+f2(-gap)+'pct，按均线分级减，不清仓';
-  var vkind=cur==null?'':(Math.abs(gap)<thr?'hold':(gap>0?'buy':'sell'));
-
-  var wmap={};
-  p.rows.forEach(function(r){ wmap[String(r.code)]=r.weight; });
-
-  var h=box(bt('仓位运营（v3）')+
-    '<div class="grid4">'+
-      '<div class="kpi"><div class="k">目标总仓位</div><div class="v">'+f2(pl.total_target)+'%</div>'+
-        '<div class="d">状态 '+esc(pl.regime||'—')+' · '+(pl.fit_lo==null?'—':pl.fit_lo+'~'+pl.fit_hi+'%')+'</div></div>'+
-      '<div class="kpi"><div class="k">当前仓位</div><div class="v">'+(cur==null?'—':f2(cur)+'%')+'</div>'+
-        '<div class="d">'+(locked?'未加载持仓':(p.complete?'含现金总资产口径':'缺价，暂不计算'))+'</div></div>'+
-      '<div class="kpi"><div class="k">差额</div><div class="v">'+(gap==null?'—':(gap>0?'+':'')+f2(gap)+'pct')+'</div>'+
-        '<div class="d">|差额| &lt; '+f2(thr)+'pct 不动</div></div>'+
-      '<div class="kpi"><div class="k">今日结论</div><div class="v"><span class="tag '+vkind+'">'+
-        (vkind==='buy'?'补仓':vkind==='sell'?'减仓':vkind==='hold'?'不动':'待解锁')+'</span></div>'+
-        '<div class="d">'+esc(verdict)+'</div></div>'+
-    '</div>');
-
-  if(!compact){
-    h+=tbl(['标的','结构评分','评级','20日波动','周线','确认','目标权重','当前权重','差额','今日提示'],
-      pl.items.map(function(x){
-        var cw=wmap[String(x.code)];
-        var g=(cw==null)?null:x.target_weight-cw;
-        var hint;
-        if(cw==null) hint='未持有，仅作目标';
-        else hint=esc(planActionOf(g,x.wk_up,n(x.confirm),false).text);
-        return tr(['<b>'+esc(x.code)+'</b> '+esc(x.name||''),
-          String(x.score==null?'—':x.score),
-          x.grade?('<span class="tag '+(x.grade==='S'||x.grade==='A'?'buy':(x.grade==='D'?'sell':'hold'))+'">'+x.grade+'</span>'):'—',
-          x.vol20==null?'—':f2(x.vol20)+'%',
-          x.wk_up?'向上':'向下', x.confirm+'/3',
-          f2(x.target_weight)+'%', cw==null?'—':f2(cw)+'%',
-          g==null?'—':((g>0?'+':'')+f2(g)+'pct'), hint]);
-      }),['','r','','r','','r','r','r','r','']);
-    h+='<div class="note">目标权重 = min(单只上限, 状态区间中枢 × 结构评分 × 波动系数归一后的份额)；'+
-      '评级按结构评分分档（S/A/B/C/D → 25/20/10/5/3%）；差额 → 动作只有一处口径，与持仓明细表同源。</div>';
-  }
-  return h;
-}
-
-
 function staleNotice(){
   var m=D.meta||{}, rq=(D.research&&D.research.meta&&D.research.meta.data_quality)||{};
   if(!m.data_stale&&!rq.data_stale) return '';
@@ -3101,7 +3039,6 @@ function page1(){
 
   /* 与持仓分析联动：同一套阶段/仓位口径，页面间互相印证 */
   h+=box(bt('阶段 → 仓位 → 我的持仓')+'<div class="lk">'+linkStrip()+'</div>');
-  h+=planSection(true);
 
   h+=secDetails('板块概况','申万一级行业 · 面积=流通市值 · 颜色=涨跌幅（实时抓取）');
 
@@ -3952,12 +3889,12 @@ function rsFetchWeekly(code,cb){
       arr=d.qfqweek||d.week||null;
     }catch(e){}
     if(!arr){ fin(null); return; }
-    fin({dates:arr.map(function(x){ return String(x[0]||''); }),
+    fin(capBarsToDate({dates:arr.map(function(x){ return String(x[0]||''); }),
          opens:arr.map(function(x){ return parseFloat(x[1]); }),
          closes:arr.map(function(x){ return parseFloat(x[2]); }),
          highs:arr.map(function(x){ return parseFloat(x[3]); }),
          lows:arr.map(function(x){ return parseFloat(x[4]); }),
-         vols:arr.map(function(x){ return parseFloat(x[5]); })});
+         vols:arr.map(function(x){ return parseFloat(x[5]); })},analysisDate()));
   };
   s.onerror=function(){ fin(null); };
   s.src='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+sym+',week,,,260,qfq&_var='+vn;
@@ -4686,8 +4623,7 @@ function rsPageHTML(p,s1,adv){
   h+='<div class="box"><div id="rsReview" class="rs-note">加载中…</div></div>';
 
   h+='<div class="rs-sub">6. 新方向候选（受环境额度约束）</div>';
-  h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>状态</th><th>方向</th><th>ETF</th><th>代码</th><th class="r">5日超额</th><th class="r">20日超额</th><th class="r">板块评级</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table><div class="rs-note">候选池来自 config/candidates.yaml（26 只行业/主题 ETF），每日抓日线；已持仓自动排除、同主题只留一只。READY=板块 B+、5/20 日超额均为正且额度足够；WAIT_CONFIRMATION=等确认或额度不足；WATCH=观察；AVOID=走弱/黑名单；ABSTAIN=数据不足。候选只作研究参考，不等于必须买入；* 表示板块资金流缺失时的相对强弱代理评级。</div></div>';
-  h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>方向</th><th>代码</th><th>名称</th><th class="r">5日上涨占比</th><th class="r">20日上涨占比</th><th class="r">20日中位</th><th>建议</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table><div class="rs-note">候选来自研究范围（板块 B 级以上、非持仓、近 5 日不弱于大盘，同类别只留一只）；'+((D.meta&&D.meta.scope&&D.meta.scope!=='holdings')?('当前 scope='+esc(D.meta.scope)+'。'):('当前 scope=holdings：只研究已持仓，不生成候选。'))+'上涨占比是历史相似条件统计，不是收益保证。</div></div>';
+  h+='<div class="box tight rs-scroll"><table class="tbl"><thead><tr><th>状态</th><th>方向</th><th>ETF</th><th>代码</th><th class="r">5日超额</th><th class="r">20日超额</th><th class="r">板块评级</th><th>理由</th><th>风险</th></tr></thead><tbody id="rsIdeaBody"></tbody></table><div class="rs-note">候选池来自 config/candidates.yaml（26 只行业/主题 ETF），每日抓日线；已持仓自动排除、同主题只留一只。READY=板块 B+、5/20 日超额均为正且额度足够；WAIT_CONFIRMATION=等确认或额度不足；WATCH=观察；AVOID=走弱/黑名单；ABSTAIN=数据不足。候选只作研究参考，不等于必须买入；* 表示板块资金流缺失时的相对强弱代理评级。'+((D.meta&&D.meta.scope&&D.meta.scope!=='holdings')?('当前 scope='+esc(D.meta.scope)+'。'):('当前 scope=holdings：只研究已持仓，不生成新方向候选。'))+'</div></div>';
   return h;
 }
 function rsAfterBars(){
@@ -4969,8 +4905,8 @@ function rsRenderDetail(){
   if(l.ma20!=null&&n(l.ma5)>n(l.ma20)) conf.push('MACD/均线多头');
   if(n(l.vol_ratio)>1.2) conf.push('量能放大');
 
-  var envCap=(D.plan&&D.plan.total_target!=null)?n(D.plan.total_target):
-    ((D.market&&D.market.regime&&D.market.regime.fit_hi!=null)?n(D.market.regime.fit_hi):null);
+  var envCap=(D.market&&D.market.regime&&D.market.regime.fit_hi!=null)?n(D.market.regime.fit_hi):
+    ((D.plan&&D.plan.total_target!=null)?n(D.plan.total_target):null);
   var paneOvw=''+
     '<div class="box"><div class="bt">进场检查（选股三步）</div><div class="rs-note" style="margin-top:0">'+
     '环境：总仓位上限 '+(envCap==null?'缺失：目标仓位表与阶段区间都不可用':f2(envCap)+'%')+'，上限不足时只做试错仓。<br>'+
@@ -5896,6 +5832,8 @@ function candidateProxyGrade(x){
   return {score:Math.round(score),grade:grade,proxy:true};
 }
 function buildIdeas(){
+  /* 研究范围只覆盖持仓时，不生成新方向候选，避免页面与 scope 结论冲突。 */
+  if(((D.meta&&D.meta.scope)||'holdings')==='holdings') return [];
   var held={}; (HOLD.rows||[]).forEach(function(r){ held[String(r.code)]=1; });
   var pl=D.plan||{};
   var rg=(D.market&&D.market.regime)||{};
@@ -5963,8 +5901,10 @@ function rsRenderIdeas(){
   if(!RS_IDEAS.length) RS_IDEAS=buildIdeas();
   var pool=(D.market&&D.market.candidates&&D.market.candidates.funds)||[];
   if(!RS_IDEAS.length){
-    var msg=pool.length?'候选池已加载，但全部被过滤（持仓/额度/板块评级/数据不足）。'
-      :'候选池未加载（data/live/candidates.json 缺失，跑一次 daily.sh 或 fetch.py --candidates）。';
+    var scope=(D.meta&&D.meta.scope)||'holdings';
+    var msg=scope==='holdings'?'当前 scope=holdings：只研究已持仓，不生成新方向候选。'
+      :(pool.length?'候选池已加载，但全部被过滤（持仓/额度/板块评级/数据不足）。'
+      :'候选池未加载（data/live/candidates.json 缺失，跑一次 daily.sh 或 fetch.py --candidates）。');
     body.innerHTML='<tr><td colspan="9" class="muted">'+esc(msg)+'</td></tr>';
     return;
   }
