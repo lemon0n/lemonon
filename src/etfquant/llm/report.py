@@ -356,6 +356,7 @@ def render_positions(final: FinalPlan, research=None, context: dict | None = Non
     status_cn = {'APPROVED': '已批准', 'REJECTED': '未通过风控', 'ABSTAIN': '数据不足',
                  'LLM_FAILED': '模型不可用', 'LLM_MOCK': '脚本模式'}.get(
         final.status, final.status)
+    approved = final.status == 'APPROVED'
     lines.append('> 组合状态：**%s**　研究时点：%s　持仓 %d 只'
                  % (status_cn, final.as_of, len(positions)))
     lines.append('')
@@ -429,11 +430,15 @@ def render_positions(final: FinalPlan, research=None, context: dict | None = Non
         lines.append('')
         lines.append('| 现权重 | 目标权重 | 动作 | 优先级 | 执行条件 |')
         lines.append('|---|---|---|---|---|')
-        if trade is not None:
+        if trade is not None and approved:
             lines.append('| %s | %s | %s | %d | %s |'
                          % (_pct(trade.current_weight), _pct(trade.target_weight),
                             _action_cn(trade.action), trade.priority,
                             trade.execution_rule.replace('|', '/')))
+        elif trade is not None:
+            lines.append('| %s | — | %s（未发布） | %d | %s |'
+                         % (_pct(trade.current_weight), _action_cn(trade.action),
+                            trade.priority, trade.execution_rule.replace('|', '/')))
         else:
             lines.append('| %s | %s | 未覆盖 | — | — |'
                          % (_pct(pos.get('weight')), '—'))
@@ -467,12 +472,15 @@ def render_positions(final: FinalPlan, research=None, context: dict | None = Non
     lines.append('')
     lines.append('## 三、本次需要动的仓位')
     lines.append('')
-    changes = [t for t in (revised.trades if revised else [])
-               if t.action not in (Action.HOLD, Action.WAIT)]
-    if changes:
-        lines.extend(_trade_line(t) for t in sorted(changes, key=lambda x: x.priority))
+    if not approved:
+        lines.append('风控未通过：本次不发布目标权重与动作清单；仅保留诊断、反证与失效条件。')
     else:
-        lines.append('不交易。没有足够证据支持新增或减仓；继续持有的成本见下节。')
+        changes = [t for t in (revised.trades if revised else [])
+                   if t.action not in (Action.HOLD, Action.WAIT)]
+        if changes:
+            lines.extend(_trade_line(t) for t in sorted(changes, key=lambda x: x.priority))
+        else:
+            lines.append('不交易。没有足够证据支持新增或减仓；继续持有的成本见下节。')
 
     # ---- 改判与限制 ----
     lines.append('')

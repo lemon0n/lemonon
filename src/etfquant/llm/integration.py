@@ -26,6 +26,13 @@ MAX_EVENTS = 20
 DEFAULT_POSITIONS_REPORT = os.path.join(config.ROOT, 'docs', '持仓分析报告.md')
 
 
+def _rel(path):
+    """产物路径统一存相对仓库根，移动/克隆后仍可读。"""
+    if not path:
+        return path
+    return os.path.relpath(path, config.ROOT) if os.path.isabs(str(path)) else str(path)
+
+
 
 
 def _positions_report_path() -> str:
@@ -606,9 +613,14 @@ def _render_page(run_dir: str, payload: dict):
         data.setdefault('meta', {})['research_run_id'] = payload['meta'].get('run_id')
     else:
         data['brief'] = None
+    run_id = payload['meta'].get('run_id')
+    if run_id:
+        data.setdefault('packet', {})['run_id'] = run_id
     out = webgen.render(data, data.get('trading'))
     pkt = storage.load_run(run_dir, 'packet.json') or {}
     if pkt:
+        if run_id:
+            pkt['run_id'] = run_id
         dq = (payload.get('meta') or {}).get('data_quality') or {}
         if dq.get('degraded'):
             pkt['status'] = 'DEGRADED'
@@ -668,7 +680,7 @@ def _write_last_run(run_dir: str, payload: dict, page: dict, trade_date: str):
                  validation=dict(ok=not violations, violations=violations),
                  run_id=payload['meta'].get('run_id'),
                  input_hash=payload['meta'].get('snapshot_hash'),
-                 config_hash=None, html=page.get('path'), html_bytes=page.get('bytes'),
+                 config_hash=None, html=_rel(page.get('path')), html_bytes=page.get('bytes'),
                  research=dict(status=payload['meta']['status'],
                                run_id=payload['meta'].get('run_id')))
         return run_update.write_manifest(r)
@@ -678,7 +690,7 @@ def _write_last_run(run_dir: str, payload: dict, page: dict, trade_date: str):
             _json.dump(dict(ok=payload['meta']['executable'],
                             status=payload['meta']['status'],
                             data_date=trade_date, run_id=payload['meta'].get('run_id'),
-                            mode='agent', html=page.get('path')),
+                            mode='agent', html=_rel(page.get('path'))),
                        f, ensure_ascii=False, indent=2)
         return path
 

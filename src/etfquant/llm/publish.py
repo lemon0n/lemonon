@@ -142,7 +142,7 @@ def page_payload(final: FinalPlan, *, research=None, redteam=None, revised=None,
         data_stale=bool(cmeta.get('data_stale') or stale_assets),
         source_live=bool(source.get('live')),
         fallback=list(source.get('fallback') or []))
-    return dict(
+    payload = dict(
         meta=dict(as_of=final.as_of, trade_date=final.trade_date,
                   data_date=cmeta.get('data_date'),
                   run_date=cmeta.get('run_date'),
@@ -162,6 +162,10 @@ def page_payload(final: FinalPlan, *, research=None, redteam=None, revised=None,
         redteam=redteam_block,
         revision=revision_block,
         final=final_block)
+    hits = no_absolute_fields(payload)
+    if hits:
+        raise ValueError('页面载荷包含绝对金额/份额字段：%s' % '、'.join(hits[:8]))
+    return payload
 
 
 def no_absolute_fields(payload, path: str = '') -> list[str]:

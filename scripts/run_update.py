@@ -33,8 +33,19 @@ def git_push(r):
     if not run('git', 'remote').stdout.strip():
         print('未配置 git remote，跳过推送。', file=sys.stderr)
         return 3
-    extra = [p for p in OPTIONAL_PRODUCTS if os.path.exists(os.path.join(config.ROOT, p))]
-    run('git', 'add', *PRODUCTS, *extra)
+    extra = []
+    for p in OPTIONAL_PRODUCTS:
+        if not os.path.exists(os.path.join(config.ROOT, p)):
+            continue
+        # 忽略文件（例如本地持仓报告）不参与提交；显式跳过，避免 git add 静默失败。
+        if run('git', 'check-ignore', '-q', p).returncode == 0:
+            print('跳过本地忽略产物：%s' % p)
+            continue
+        extra.append(p)
+    add = run('git', 'add', *PRODUCTS, *extra)
+    if add.returncode != 0:
+        print('暂存失败：%s' % (add.stderr or add.stdout).strip(), file=sys.stderr)
+        return 3
     if run('git', 'diff', '--cached', '--quiet').returncode == 0:
         print('产物与上次一致，跳过提交')
         return 0
@@ -113,7 +124,8 @@ def write_manifest(r):
         'run_id': r.get('run_id'),
         'input_hash': r.get('input_hash'),
         'config_hash': r.get('config_hash'),
-        'html': r['html'],
+        'html': (os.path.relpath(r['html'], config.ROOT)
+                 if os.path.isabs(str(r.get('html'))) else r.get('html')),
     }
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)

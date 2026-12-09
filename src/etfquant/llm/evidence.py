@@ -82,9 +82,12 @@ def build_catalog(context: dict) -> dict[str, dict]:
 
     regime = (context.get('market') or {})
     if regime.get('regime'):
-        catalog['market:regime:%s' % date] = entry(
+        reg_entry = entry(
             'market', regime.get('regime'), as_of=date, source='market_regime',
             text='市场状态基线：%s（%s）' % (regime.get('regime'), regime.get('as_of') or date))
+        catalog['market:regime:%s' % date] = reg_entry
+        # AGENTS 的零持仓例外按 `market:regime` 引用；提供无日期别名，避免文档与实现不一致。
+        catalog.setdefault('market:regime', reg_entry)
 
     for asset in context.get('assets') or []:
         code = str(asset.get('symbol') or asset.get('code') or '')

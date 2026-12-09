@@ -144,13 +144,28 @@ except Exception:
     print('agent')
 PY
 )"
+SCOPE="$("$PY_BIN" - <<'PY' 2>/dev/null
+import sys
+sys.path.insert(0, 'src')
+try:
+    from etfquant.llm import policy
+    print((policy.settings().get('research') or {}).get('scope', 'holdings'))
+except Exception:
+    print('holdings')
+PY
+)"
+CAND_ARGS=()
+if [ "$SCOPE" != "holdings" ]; then CAND_ARGS=(--candidates); fi
+
 if [ "$PROVIDER" = "agent" ]; then
-  say "agent 模式：抓数并冻结事实（研究由代理完成）"
+  say "agent 模式：抓数并冻结事实（研究由代理完成；scope=$SCOPE）"
   "$PY_BIN" scripts/fetch.py --market --national --national-etf --national-flow \
-  --market-pulse --fundflow --candidates --sector --news \
+  --market-pulse --fundflow "${CAND_ARGS[@]}" --sector --news \
     || printf '\n[警告] 部分实时抓取失败：相关区块会显示抓取失败，不使用旧值。\n' >&2
   say "数据链体检（每条链主/副通道）"
   "$PY_BIN" scripts/check_feeds.py || printf '\n[警告] 有数据链完全不可用，见上方体检结果。\n' >&2
+  say "运行前预检（数据日/关键链/持仓分类/配置）"
+  "$PY_BIN" scripts/preflight.py || die "预检未通过：见上方阻断项，不生成研究建议" 4
   "$PY_BIN" scripts/run_research.py --prepare
   code=$?
   if [ "$code" != "0" ]; then
@@ -181,11 +196,13 @@ fi
 # ---------- 5. 生成 + 校验 + 推送 ----------
 say "抓取实时市场数据/快讯/行业权重（失败不沿用旧值，不阻断主流程）"
 if ! "$PY_BIN" scripts/fetch.py --market --national --national-etf --national-flow \
-   --market-pulse --fundflow --candidates --sector --news; then
+   --market-pulse --fundflow "${CAND_ARGS[@]}" --sector --news; then
   printf '\n[警告] 部分实时抓取失败：相关区块显示抓取失败，不使用旧值。\n' >&2
 fi
 say "数据链体检（每条链主/副通道）"
 "$PY_BIN" scripts/check_feeds.py || printf '\n[警告] 有数据链完全不可用，见上方体检结果。\n' >&2
+say "运行前预检（数据日/关键链/持仓分类/配置）"
+"$PY_BIN" scripts/preflight.py || die "预检未通过：见上方阻断项，不生成研究建议" 4
 
 say "取数并生成页面（全部实时，失败即显示失败，不回退旧数据）"
 RESEARCH_ARG=""

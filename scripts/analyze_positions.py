@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src'))
 
 from etfquant import config, packet, quality, universe
+from etfquant.analytics import risk_metrics
 from etfquant.datasource import loader
 from etfquant.datasource import akshare_adapter as live
 from etfquant.indicators import analyze
@@ -27,6 +28,64 @@ from etfquant.signals import market_regime, relative_strength
 from etfquant.portfolio import positions, analysis
 
 MIN_BARS = 35
+
+
+def _portfolio_return_series(snap, returns):
+    """按持仓权重合成日收益序列；返回 (series, 权重覆盖率)。"""
+    import pandas as pd
+    cols, used = [], 0.0
+    for r in snap.get('rows') or []:
+        code = str(r.get('code'))
+        weight = float(r.get('weight') or 0) / 100.0
+        series = returns.get(code)
+        if weight <= 0 or series is None or len(series) == 0:
+            continue
+        cols.append(series.rename(code) * weight)
+        used += weight
+    if not cols:
+        return None, 0.0
+    frame = pd.concat(cols, axis=1).dropna(how='all').fillna(0.0)
+    return frame.sum(axis=1), used
+
+
+def _benchmark_return_series(bench, index):
+    """基准收盘 → 日收益，并对齐到组合日期。"""
+    if bench is None or len(bench) < 2:
+        return None
+    df = bench.copy()
+    df['date'] = df['date'].astype(str).str[:10]
+    s = df.set_index('date')['close'].astype(float).pct_change().dropna()
+    common = s.index.intersection(index)
+    if len(common) < 2:
+        return None
+    return s.loc[common]
+
+
+def _risk_lines(metrics, coverage):
+    """报告用风险指标表；样本不足的字段显示 —。"""
+    def pct(v):
+        return '—' if v is None else '%+.2f%%' % (float(v) * 100)
+
+    def num(v, nd=2):
+        return '—' if v is None else ('%.*f' % (nd, float(v)))
+
+    lines = ['\n**风险指标**（日收益，样本 %d 天，权重覆盖 %.1f%%）\n\n'
+             % (metrics.get('sample_n') or 0, coverage * 100)]
+    lines.append('| 指标 | 值 | 指标 | 值 |\n|---|---:|---|---:|\n')
+    rows = [
+        ('年化收益', pct(metrics.get('annual_return')), '年化波动', pct(metrics.get('annual_volatility'))),
+        ('最大回撤', pct(metrics.get('max_drawdown')), 'Calmar', num(metrics.get('calmar'))),
+        ('Sharpe', num(metrics.get('sharpe')), 'Sortino', num(metrics.get('sortino'))),
+        ('VaR 95', pct(metrics.get('var_95')), 'CVaR 95', pct(metrics.get('cvar_95'))),
+        ('VaR 99', pct(metrics.get('var_99')), 'CVaR 99', pct(metrics.get('cvar_99'))),
+        ('Beta', num(metrics.get('beta')), 'Alpha（年化）', pct(metrics.get('alpha'))),
+        ('跟踪误差', pct(metrics.get('tracking_error')), '信息比率', num(metrics.get('information_ratio'))),
+    ]
+    for a, b, c, d in rows:
+        lines.append('| %s | %s | %s | %s |\n' % (a, b, c, d))
+    lines.append('\n> 指标基于持仓权重合成的日收益；样本不足 20 天不计算；'
+                 'VaR/CVaR 为历史模拟，不构成收益承诺。\n')
+    return lines
 
 
 def fetch_bars(code):
@@ -256,6 +315,23 @@ def main():
     else:
         lines.append('- 按持仓权重同窗收益：不可用（%s）\n' % wr.get('reason'))
 
+    rmetrics = None
+    try:
+        port, coverage = _portfolio_return_series(snap, returns)
+        if port is not None and len(port) >= 20:
+            bret = _benchmark_return_series(bench, port.index)
+            if bret is not None:
+                common = port.index.intersection(bret.index)
+                port = port.loc[common]
+                bret = bret.loc[common]
+            rmetrics = risk_metrics.compute(
+                port.values, bret.values if bret is not None else None)
+            lines.extend(_risk_lines(rmetrics, coverage))
+        else:
+            lines.append('\n**风险指标**：样本不足（<20 天），不计算。\n')
+    except Exception as exc:
+        lines.append('\n**风险指标**：不可用（%s）。\n' % exc)
+
     # ---- 逐标的证据卡 ----
     lines.append('\n## 三、逐标的证据卡\n')
     for l in res['legs']:
@@ -388,6 +464,7 @@ def main():
         orders=res['orders'],
         extras=dict(decision=res['decision'],
                     weighted_returns=res['risk'].get('weighted_returns'),
+                    risk_metrics=rmetrics,
                     links={l['code']: l.get('links') for l in res['legs']}),
     )
     chk = packet.validate_packet(pkt, cfg=cfg)

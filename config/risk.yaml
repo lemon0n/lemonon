@@ -61,5 +61,5 @@ execution:
   trim_ratio: 0.5                    # TRIM：减到当前权重的一半
   add_step_pct: 5                    # ADD：单次加仓步长（占总资产）
   initiate_target_pct: 5             # INITIATE：首次建仓目标权重（占总资产）
-  rebalance_band_pct: 2              # 不换仓带：偏离小于该值不交易
+  rebalance_band_pct: 1              # 不换仓带：偏离小于该值不交易（与 risk_policy/手册统一为 1pp）
   clear_target: 0                    # CLEAR：目标权重 0（不是「反弹再卖」的价差博弈）

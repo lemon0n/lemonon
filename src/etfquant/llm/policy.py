@@ -157,6 +157,14 @@ def consistency_issues(policy: dict | None = None, cfg: dict | None = None) -> l
     if c.get('lot_size') is not None:
         if int(policy['execution']['lot_size']) != int(c['lot_size']):
             issues.append('risk_policy.execution.lot_size 与 risk.yaml lot_size 不一致')
+    # 不换仓带：policy 的带宽不能小于 risk.yaml 的带宽（更小的带 = 更松，会多交易）
+    ex = risk.get('execution') or {}
+    if ex.get('rebalance_band_pct') is not None:
+        risk_band = float(ex['rebalance_band_pct']) / 100.0
+        policy_band = float(policy['portfolio']['no_trade_band_weight'])
+        if policy_band + 1e-9 < risk_band:
+            issues.append('risk_policy.no_trade_band_weight=%.4f 比 risk.yaml '
+                          'rebalance_band_pct=%s%% 更宽松' % (policy_band, ex['rebalance_band_pct']))
     return issues
 
 

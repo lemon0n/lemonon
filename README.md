@@ -31,8 +31,9 @@ bash scripts/daily.sh
 
 口令只从环境变量读取，不写入仓库。设置后 `daily.sh` 会让本地模型生成一份
 **深度持仓分析**（`docs/持仓分析报告.md`：每只的角色、因果链、支持证据、反证、失效条件、
-目标权重与执行条件），并随仓库一起推送——**报告与数据包包含个人持仓、成本、份额，会随仓库
-公开发布**，不接受公开就取消该环境变量。模型没跑成时自动回退到确定性版报告。
+目标权重与执行条件）。**该报告只保留在本地（已 gitignore），不会随仓库公开**；
+`data/packets/positions_packet.json` 只保留聚合指标，会作为审计产物提交。
+模型没跑成时自动回退到确定性版报告。
 
 **部署**：GitHub Actions 只做 Pages 发布，不取数。数据由本机 `daily.sh` 生成并推送
 `web/index.html`、`web/analysis_packet.json`、`data/last_run.json`（以及上面两份持仓文件）。

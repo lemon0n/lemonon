@@ -70,8 +70,9 @@ bash scripts/daily.sh
 8. **只收尾最新 prepare**：`--finish` 不带 run-dir 时只读 `.pending_run`，缺输出就报错，禁止回退旧日期；brief 必须绑定当前 run_id。
 9. **没有离线快照**：`daily.sh` 每次跑 `fetch.py --market --national --sector --news`；抓不到就显示失败，禁止沿用旧值。
    快讯只来自本次抓取；行业权重只用今天抓的，失败指数不映射；brief 必须绑定当前 run_id。
-10. **数据链要能自证**：`daily.sh` 抓数后自动跑 `scripts/check_feeds.py`；16 条链各配主/副通道，
-    `FAIL` 必须处理、`FALLBACK` 要说明主通道挂了；结果在 `data/live/feeds_health.json` 与 `last_run.feeds`。
+10. **数据链要能自证**：`daily.sh` 抓数后自动跑 `scripts/check_feeds.py` 和 `scripts/preflight.py`；
+    16 条链各配主/副通道，分析关键链（ETF 日线/指数日线/实时价）`FAIL` 会阻断 prepare，
+    背景链 `FAIL` 页面标注；结果在 `data/live/feeds_health.json`、`data/live/preflight.json` 与 `last_run.feeds`。
 11. **页面必须区分两种日期**：分析输入按行情日收盘；背景数据（广度/快讯/板块等）可盘中刷新，
     但页面顶部要写明「分析基准 X 收盘 / 背景抓取于 Y」，点评与研究不得引用非基准日的背景数据。
 12. **背景数据不重复刷**：收盘前若已有同一基准日、收盘后抓取的 `market.json`/`news.json`，
@@ -96,7 +97,8 @@ echo '你的口令' > positions/.passphrase          # 方式二：本地文件�
 ```
 
 设了之后 `docs/持仓分析报告.md` 才会包含你的持仓；没设就只做市场层研究。
-注意：该报告与 `data/packets/positions_packet.json` **会随仓库公开发布**，不接受就取消口令。
+注意：`docs/持仓分析报告.md` **只保留在本地（已 gitignore）**；
+`data/packets/positions_packet.json` 只保留聚合指标，会作为审计产物提交，不含逐只份额/成本。
 
 ---
 

@@ -284,10 +284,10 @@ def plan(legs, snap, cfg, gate=None):
         decisions.append(dict(
             code=d['code'], name=d['name'], action=d['action'],
             current_weight=d['current_weight'],
-            target_weight=d['target_weight'] if (ok and trading) else None,
+            target_weight=d['target_weight'] if published else None,
             draft_target_weight=d['target_weight'],
             current_shares=d['current_shares'],
-            target_shares=d['target_shares'] if (ok and trading) else None,
+            target_shares=d['target_shares'] if published else None,
             draft_target_shares=d['target_shares'],
             delta_shares=d['delta_shares'],
             price=d['price'],

@@ -26,7 +26,9 @@ permissions:
 
 jobs:
   update:
-    if: github.event_name == 'workflow_dispatch'
+    # 手动更新默认关闭：GitHub runner 没有本机持仓/模型上下文，直接 run_update
+    # 会用无持仓结果覆盖研究页。需要时在仓库 Variables 设置 ENABLE_GH_UPDATE=true。
+    if: github.event_name == 'workflow_dispatch' && vars.ENABLE_GH_UPDATE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

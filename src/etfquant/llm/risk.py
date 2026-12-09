@@ -114,11 +114,15 @@ def complete_proposal(proposal: ProposalOutput, context: dict
 
 def _category_of(symbol: str, assets: dict[str, dict], context: dict) -> str:
     asset = assets.get(symbol) or {}
-    if asset.get('asset_class'):
-        return str(asset['asset_class'])
+    asset_class = str(asset.get('asset_class') or '').strip()
+    # 「未分类」不是有效类别：优先回退到持仓快照里已经分类好的 category。
+    if asset_class and asset_class != '未分类':
+        return asset_class
     for pos in (context.get('portfolio') or {}).get('positions') or []:
         if str(pos.get('symbol')) == symbol:
-            return str(pos.get('category') or '未分类')
+            category = str(pos.get('category') or '').strip()
+            if category and category != '未分类':
+                return category
     return '未分类'
 
 
@@ -185,7 +189,7 @@ def risk_check(proposal: ProposalOutput, context: dict, policy: dict, *,
                 message='单只目标权重超过上限',
                 observed='%.4f' % t.target_weight,
                 required='<=%.4f' % p['max_single_weight']))
-        if t.target_weight - t.current_weight > EPS:
+        if t.target_weight > EPS:
             live_legs += 1
         if t.target_weight > EPS:
             cat = _category_of(t.symbol, assets, context)

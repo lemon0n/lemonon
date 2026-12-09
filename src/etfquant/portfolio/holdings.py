@@ -56,8 +56,10 @@ def collect(port: dict, cfg: dict, as_of: str = '') -> dict:
             bdf = None
         rs = relative_strength.compute(feature, bdf, cfg, uni)
         decision = methodology.decide(feature, data_status=q['status'])
+        category, _cat_conf, _cat_basis = positions_mod.classify(
+            code, name, row.get('category'))
         legs.append(dict(code=code, name=name,
-                         category=row.get('category') or '未分类',
+                         category=category,
                          track=None, benchmark=bench_code,
                          settle=row.get('settle', 'T+1'),
                          feature=feature, rs=rs, decision=decision, quality=q,
