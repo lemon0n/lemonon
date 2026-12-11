@@ -35,7 +35,6 @@ from .fetch import market_pulse as market_pulse_fetch
 from .fetch import market as market_fetch
 from .fetch import national as national_fetch
 from .fetch import national_etf as national_etf_fetch
-from .fetch import national_flow as national_flow_fetch
 from .fetch import news as news_fetch
 from .fetch import sector as sector_fetch
 

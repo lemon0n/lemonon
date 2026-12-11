@@ -10,9 +10,6 @@
 
 没有合格候选时返回空列表，页面据此输出「继续观察」，不生成占位推荐。
 """
-from . import execution
-
-
 def _reason_list(leg):
     out = []
     for rid in leg.get('rule_ids') or []:

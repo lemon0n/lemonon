@@ -12,8 +12,6 @@
 """
 import math
 
-from .. import config
-
 TRADING_ACTIONS = ('INITIATE', 'ADD', 'TRIM', 'EXIT', 'CLEAR')
 NON_TRADING_ACTIONS = ('HOLD', 'WATCH', 'ABSTAIN')
 EXIT_ACTIONS = ('EXIT', 'CLEAR')
@@ -25,10 +23,6 @@ def _lot_floor(shares, lot):
 
 def _fee(notional, c):
     return max(c['min_commission_cny'], abs(notional) * c['commission_bps'] / 10000.0)
-
-
-def is_exit(action):
-    return action in EXIT_ACTIONS
 
 
 def target_weight(action, current_weight, cfg, has_position=True):
@@ -87,6 +81,18 @@ def _desired(leg, row, cfg, total_asset, lot):
         draft['fee'] = None
         return draft
     draft['target_weight'] = tw
+
+    # ADD 的目标权重被单只上限截断后可能低于当前权重；此时不能把 ADD 执行成卖出。
+    # 直接降级为 HOLD，保持当前份额，并把原因写进诊断。
+    if act == 'ADD' and cur_w is not None and tw <= float(cur_w) + 1e-9:
+        draft['action'] = 'HOLD'
+        draft['target_weight'] = round(float(cur_w), 4)
+        draft['target_shares'] = cur_shares
+        draft['delta_shares'] = 0.0
+        draft['notional'] = 0.0
+        draft['fee'] = 0.0
+        draft['applied'].append('ADD 已触及单只上限：降级为 HOLD，不产生交易')
+        return draft
 
     if not price:
         draft['applied'].append('缺少价格，未生成份额')
@@ -159,7 +165,6 @@ def _settle(drafts, snap, cfg):
 
 def _after(drafts, snap, cash, cfg):
     """按执行后实际份额计算组合结构。"""
-    c = cfg['risk']['constraints']
     pos, cat, bucket = 0.0, {}, {}
     mvs = []
     for d in drafts:

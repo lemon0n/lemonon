@@ -48,7 +48,7 @@ done
 [ "${#CANDS[@]}" -gt 0 ] || die "找不到可用的 Python 3.9+，请先安装 Python 3.11"
 
 # 必需依赖（akshare / requests / cryptography 缺失只会降级，不阻断）
-NEED='import numpy, pandas, yaml'
+NEED='import numpy, pandas, yaml, pydantic, cryptography, requests'
 PY_BIN=''
 for c in "${CANDS[@]}"; do
   if "$c" -c "$NEED" >/dev/null 2>&1; then PY_BIN="$c"; break; fi
@@ -122,6 +122,10 @@ if [ "$MODE" = "finish" ]; then
   say "收尾：证据校验 → 确定性风控 → 订单 → 报告 → 页面"
   "$PY_BIN" scripts/run_research.py --finish "${EXTRA[@]}"
   code=$?
+  if [ "$code" = "0" ]; then
+    PYTHONPATH=src "$PY_BIN" -m etfquant.cli post \
+      || printf '\n[警告] 报告档案/数据湖/工作台生成失败，不影响今日页面。\n' >&2
+  fi
   case "$code" in
     0) say "完成：页面已刷新${EXTRA[*]:+（参数：${EXTRA[*]}）}" ;;
     4) printf '\n[失败] 校验或风控未通过（退出码 4），不要重试；按提示改建议后重跑。\n' >&2 ;;
@@ -206,6 +210,9 @@ if [ -n "${POSITIONS_PASSPHRASE:-}" ] && [ "${RESEARCH:-1}" != "0" ]; then
       || printf '\n[警告] 回退生成也失败；今天的持仓报告保持上次内容。\n' >&2
   fi
 fi
+
+PYTHONPATH=src "$PY_BIN" -m etfquant.cli post \
+  || printf '\n[警告] 报告档案/数据湖/工作台生成失败，不影响今日页面。\n' >&2
 
 case "$code" in
   0) say "完成：页面已更新并推送" ;;

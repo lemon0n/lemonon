@@ -41,6 +41,9 @@ def collect(port: dict, cfg: dict, as_of: str = '') -> dict:
             missing.append('%s: 日线不足 %d 根' % (code, MIN_BARS))
             continue
         name = str(row.get('name') or code)
+        # 与 positions.market_value / 页面共用同一个分类入口：
+        # 持仓文件里的“未分类”不能直接带进研究上下文，否则风控类别上限会按“未分类”聚合。
+        cat, _, _ = positions_mod.classify(code, name, row.get('category'))
         is_syn = (loader.source_report().get('channels', {}).get('daily') or {}).get(code) != 'live'
         q = quality_mod.check_quote_bars(df, code, as_of=as_of, is_synthetic=is_syn)
         spot = dict(code=code, name=name, last=float(df['close'].iloc[-1]),
@@ -57,7 +60,7 @@ def collect(port: dict, cfg: dict, as_of: str = '') -> dict:
         rs = relative_strength.compute(feature, bdf, cfg, uni)
         decision = methodology.decide(feature, data_status=q['status'])
         legs.append(dict(code=code, name=name,
-                         category=row.get('category') or '未分类',
+                         category=cat,
                          track=None, benchmark=bench_code,
                          settle=row.get('settle', 'T+1'),
                          feature=feature, rs=rs, decision=decision, quality=q,
@@ -74,7 +77,9 @@ def collect(port: dict, cfg: dict, as_of: str = '') -> dict:
                              quote_fresh=legs[-1]['quote_fresh'])
         qmap[code] = q
 
-    snap = positions_mod.market_value(port, last_of) if port else None
+    names = {str(r.get('code')): str(r.get('name') or '')
+             for r in (port or {}).get('rows') or []}
+    snap = positions_mod.market_value(port, last_of, names=names) if port else None
     if snap is not None:
         snap['as_of'] = max([q['last_date'] for q in qmap.values() if q.get('last_date')]
                             or ['']) or None

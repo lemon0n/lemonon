@@ -1,7 +1,5 @@
 # -*- coding: utf-8 -*-
 """重复性：连续相同快照不得强行制造交易，也不得每天换词不换结论。"""
-import pytest
-
 import llm_helpers as H
 from etfquant.llm import client, memory, pipeline, policy, prompts, report
 

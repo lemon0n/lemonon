@@ -159,6 +159,15 @@ def build_context(collected: dict, *, settings: dict | None = None,
             leg, date=data_date, recent_bars=recent_bars,
             bars=bars_by_code.get(code),
             theses=[t for t in previous if t.get('symbol') == code]))
+
+    # V3：把后端已抓到的持仓日线一并写进页面载荷。
+    # 页面不应只依赖腾讯/东财 JSONP；否则第三方不可用时，评分/缠论/概率全部空白。
+    page_bars = {}
+    for code, frame in ((held or {}).get('bars_by_code') or {}).items():
+        bars = context_mod._bars(frame, 260, data_date)
+        if bars:
+            page_bars[str(code)] = bars
+
     # 数据质量以「本轮真正分析的标的」为准：持仓腿全 OK 就是 OK，
     # 不再继承页面（市场页）的 DEMO 状态——页面用的是另一批数据。
     statuses = [str(l.get('quality', {}).get('status')) for l in legs]
@@ -199,6 +208,7 @@ def build_context(collected: dict, *, settings: dict | None = None,
         previous_research=previous,
         focus_questions=[],
         change_signals=[])
+    context['meta']['page_bars'] = page_bars
 
     context['change_signals'] = context_mod.detect_change_signals(context, previous)
     context['focus_questions'] = context_mod.build_focus_questions(
@@ -316,6 +326,8 @@ def run(collected: dict, *, scripted: list | None = None,
     now = now or datetime.now()
     mem_path = memory_path if memory_path is not None else _memory_path()
     context = build_context(collected, settings=settings, memory_path=mem_path)
+    if collected.get('data') is not None and context['meta'].get('page_bars'):
+        collected['data']['holdings_bars'] = context['meta']['page_bars']
     run_id = storage.make_run_id(now, context['meta'].get('snapshot_hash') or '')
     trade_date = context['meta'].get('data_date') or now.strftime('%Y-%m-%d')
     run_dir = storage.new_run_dir(trade_date, run_id)
@@ -427,6 +439,8 @@ def prepare(collected: dict, *, settings: dict | None = None,
     prompts = prompts_mod.load_all()
     storage.save_prompts(run_dir, prompts)
     storage.save_json(run_dir, 'context.json', context)
+    if collected.get('data') is not None and context['meta'].get('page_bars'):
+        collected['data']['holdings_bars'] = context['meta']['page_bars']
     if collected.get('data'):
         storage.save_json(run_dir, 'page_data.json', collected['data'])
     if collected.get('packet'):
@@ -623,6 +637,10 @@ def _render_page(run_dir: str, payload: dict):
             trade_date=payload['meta']['trade_date'],
             executable=payload['meta']['executable'],
             risk_status=(payload.get('final') or {}).get('risk_status'))
+        # V2：页面/packet 是“确定性数据层”，research 是“研究层”；
+        # 两者 run_id 不同是正常的，但必须把两组 id 都写进 last_run 供 verify 对账。
+        payload['meta']['packet_run_id'] = pkt.get('run_id')
+        payload['meta']['packet_input_hash'] = pkt.get('input_hash')
         packet.write(pkt, archive_dir=os.path.join(config.ROOT, 'data', 'runs'),
                      path=os.path.join(config.WEB, 'analysis_packet.json'))
     return out
@@ -667,6 +685,9 @@ def _write_last_run(run_dir: str, payload: dict, page: dict, trade_date: str):
                  skipped=[], source=source,
                  validation=dict(ok=not violations, violations=violations),
                  run_id=payload['meta'].get('run_id'),
+                 research_run_id=payload['meta'].get('run_id'),
+                 packet_run_id=meta.get('packet_run_id'),
+                 packet_input_hash=meta.get('packet_input_hash'),
                  input_hash=payload['meta'].get('snapshot_hash'),
                  config_hash=None, html=page.get('path'), html_bytes=page.get('bytes'),
                  research=dict(status=payload['meta']['status'],

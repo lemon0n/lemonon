@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """数据链体检：每条链必须主+副通道，状态判定与落盘。"""
-import json
 import os
 import sys
 

@@ -74,6 +74,87 @@ def _market_intel():
         return None
 
 
+def _load_reports(limit=8, max_chars=12000):
+    """V3 单页复盘/报告：读取已完成运行的 report.md，内嵌到页面。"""
+    runs = os.path.join(config.ROOT, 'data', 'runs')
+    out = []
+    if not os.path.isdir(runs):
+        return out
+    for root, _dirs, files in os.walk(runs):
+        if 'report.md' not in files:
+            continue
+        path = os.path.join(root, 'report.md')
+        try:
+            text = open(path, encoding='utf-8').read()
+        except OSError:
+            continue
+        first = next((x.strip('# ').strip() for x in text.splitlines() if x.strip()), '')
+        rel = os.path.relpath(path, config.ROOT)
+        parts = rel.split(os.sep)
+        date = parts[2] if len(parts) > 2 else ''
+        out.append(dict(id=os.path.basename(root), date=date,
+                        title=first[:80] or '每日报告',
+                        text=text[:max_chars], path=rel))
+    out.sort(key=lambda x: (x.get('date') or '', x.get('id') or ''), reverse=True)
+    return out[:limit]
+
+
+def _load_plan_history(limit=12):
+    path = os.path.join(config.ROOT, 'data', 'plan_history.jsonl')
+    out = []
+    try:
+        lines = open(path, encoding='utf-8').read().splitlines()
+    except OSError:
+        return out
+    for line in reversed(lines):
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            continue
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _read_json(path, default=None):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def _load_factors():
+    """因子快照（data/lake/factors.json）：只作研究参考，不直接生成交易。"""
+    return _read_json(os.path.join(config.ROOT, 'data', 'lake', 'factors.json')) or {}
+
+
+def _load_backtest():
+    """策略验证结果（tools/run_backtest.py --json 产出）；没有就返回 None，页面显示空态。"""
+    return _read_json(os.path.join(config.ROOT, 'data', 'backtest', 'latest.json'))
+
+
+def _load_platform():
+    """数据源与调度看板：数据湖状态 / 复盘账本 / 上游资产 / 行情源状态。"""
+    root = config.ROOT
+    out = dict(
+        lake=_read_json(os.path.join(root, 'data', 'lake', 'status.json')) or {},
+        review=_read_json(os.path.join(root, 'data', 'lake', 'review.json')) or {},
+        feeds=_read_json(os.path.join(root, 'data', 'live', 'feeds_health.json')) or {},
+        upstream=_read_json(os.path.join(root, 'data', 'upstream', 'quantmind',
+                                         'manifest.json')) or {},
+    )
+    try:
+        from .providers import public, quantmind
+        out['public'] = public.status()
+        remote = quantmind.QuantMindProvider()
+        out['remote'] = dict(enabled=remote.enabled, base=remote.base)
+    except Exception:
+        out['public'] = {}
+        out['remote'] = {}
+    return out
+
+
 def _candidates():
     path = os.path.join(config.ROOT, 'data', 'live', 'candidates.json')
     try:
@@ -248,6 +329,18 @@ SHELL = '''<!DOCTYPE html>
         <span class="ic">仓</span><span class="lb">持仓分析</span></div>
       <div class="nav-i lock-only" data-p="p7" onclick="nav('p7')" title="持仓设置">
         <span class="ic">设</span><span class="lb">持仓设置</span></div>
+      <div class="nav-i lock-only" data-p="p8" onclick="nav('p8')" title="ETF 终端">
+        <span class="ic">E</span><span class="lb">ETF 终端</span></div>
+      <div class="nav-i" data-p="p9" onclick="nav('p9')" title="复盘与报告">
+        <span class="ic">复</span><span class="lb">复盘报告</span></div>
+      <div class="nav-i lock-only" data-p="p10" onclick="nav('p10')" title="因子实验室">
+        <span class="ic">因</span><span class="lb">因子实验室</span></div>
+      <div class="nav-i lock-only" data-p="p11" onclick="nav('p11')" title="舆情研究">
+        <span class="ic">舆</span><span class="lb">舆情研究</span></div>
+      <div class="nav-i" data-p="p12" onclick="nav('p12')" title="策略验证">
+        <span class="ic">策</span><span class="lb">策略验证</span></div>
+      <div class="nav-i" data-p="p13" onclick="nav('p13')" title="数据源与调度">
+        <span class="ic">源</span><span class="lb">数据源与调度</span></div>
       <div class="side-foot"><span id="sideUpdate">—</span><span class="side-unlock" id="sideUnlock"
         onclick="openLock()" style="display:none">解锁</span></div>
     </div>
@@ -255,6 +348,12 @@ SHELL = '''<!DOCTYPE html>
       <div class="page on" id="p1"></div>
       <div class="page" id="p5"></div>
       <div class="page" id="p7"></div>
+      <div class="page" id="p8"></div>
+      <div class="page" id="p9"></div>
+      <div class="page" id="p10"></div>
+      <div class="page" id="p11"></div>
+      <div class="page" id="p12"></div>
+      <div class="page" id="p13"></div>
       <div class="foot-note">仅供研究参考，不构成投资建议。</div>
     </div>
   </div>
@@ -566,6 +665,12 @@ def render(data, cfg=None, decision=True, demo=None, out_path=None):
         meta = data.setdefault('meta', {})
         if not meta.get('scope'):
             meta['scope'] = _research_scope()
+        # V3 单页：复盘/报告不再单独做 HTML，随页面数据内嵌
+        data.setdefault('reports', _load_reports())
+        data.setdefault('plan_history', _load_plan_history())
+        data.setdefault('factors', _load_factors())
+        data.setdefault('backtest', _load_backtest())
+        data.setdefault('platform', _load_platform())
     payload = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     payload = payload.replace('<', '\\u003c').replace('>', '\\u003e')
     if demo:

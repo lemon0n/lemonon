@@ -210,9 +210,6 @@ def build_orders(proposal: ProposalOutput, context: dict, policy: dict) -> Order
                                   % (d.symbol, float(actual[d.symbol]),
                                      float(d.target_weight), float(gap)))
 
-    cash_after = available - sum((d.estimated_value + d.estimated_fee
-                                  for d in drafts
-                                  if d.side == 'BUY'), Decimal('0')) - cash
     book.orders = drafts
     if deviations:
         book.issues.extend(deviations)

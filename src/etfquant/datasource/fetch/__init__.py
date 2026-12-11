@@ -66,7 +66,6 @@ def _skip_background(kind):
     若已有快照的 data_date 正好等于当前「分析基准日」（上一交易日），直接复用；
     没有才刷新一次（并标记为盘中数据）。收盘后（15:05 起）每次都刷新。
     """
-    import datetime
     from ... import quality
     now = _now_bj()
     if now.weekday() >= 5:

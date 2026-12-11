@@ -1,15 +1,11 @@
 # -*- coding: utf-8 -*-
 """持仓输入校验、CSV 往返与密文版本（P1-13 / P1-14 / P1-15）。"""
-import io
-import json
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-
-import pytest
 
 from etfquant.portfolio import positions
 import positions_crypto

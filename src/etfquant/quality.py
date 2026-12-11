@@ -156,7 +156,6 @@ def check_quote_bars(df, code, as_of, *, is_synthetic=False) -> dict:
 
 def check_quote_rows(rows, as_of) -> dict:
     """报价表（spot）新鲜度；没有 as_of 就标 UNKNOWN，不能假定实时。"""
-    expected = expected_session(as_of)
     dates = []
     if rows is not None and 'as_of' in getattr(rows, 'columns', []):
         for value in rows['as_of'].tolist():

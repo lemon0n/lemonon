@@ -113,12 +113,14 @@ def complete_proposal(proposal: ProposalOutput, context: dict
 
 
 def _category_of(symbol: str, assets: dict[str, dict], context: dict) -> str:
-    asset = assets.get(symbol) or {}
-    if asset.get('asset_class'):
-        return str(asset['asset_class'])
+    # 持仓快照的 category 是 positions.classify() 的结果，优先于 assets.asset_class；
+    # 这样即使上下文里某条腿仍是“未分类”，类别上限也不会被错误聚合。
     for pos in (context.get('portfolio') or {}).get('positions') or []:
         if str(pos.get('symbol')) == symbol:
             return str(pos.get('category') or '未分类')
+    asset = assets.get(symbol) or {}
+    if asset.get('asset_class'):
+        return str(asset['asset_class'])
     return '未分类'
 
 
@@ -185,9 +187,10 @@ def risk_check(proposal: ProposalOutput, context: dict, policy: dict, *,
                 message='单只目标权重超过上限',
                 observed='%.4f' % t.target_weight,
                 required='<=%.4f' % p['max_single_weight']))
-        if t.target_weight - t.current_weight > EPS:
-            live_legs += 1
+        # 腿数按“执行后仍持有”的标的统计，HOLD 也算一条腿；
+        # 旧实现只统计加仓，9 只 HOLD 可以绕过 max_legs。
         if t.target_weight > EPS:
+            live_legs += 1
             cat = _category_of(t.symbol, assets, context)
             by_cat[cat] = by_cat.get(cat, 0.0) + t.target_weight
     for cat, weight in sorted(by_cat.items()):
@@ -259,12 +262,4 @@ def risk_check(proposal: ProposalOutput, context: dict, policy: dict, *,
     return RiskResult(status=status, violations=violations, checked_at=_now())
 
 
-def summarise(result: RiskResult) -> str:
-    """给页面/报告的一行摘要（不含投资判断）。"""
-    if result.status == 'APPROVED':
-        return '通过：硬约束全部满足'
-    return '%s：%s' % (result.status, '、'.join(v.code for v in result.violations))
 
-
-def is_executable(plan: dict) -> bool:
-    return (plan or {}).get('status') == 'APPROVED'

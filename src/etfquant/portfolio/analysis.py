@@ -9,8 +9,6 @@
   · 健康分拆成「数据质量 / 集中度 / 趋势 / 风险」四项仪表，不输出单一伪精确分数；
   · 整体状态 OK / DEGRADED / ABSTAIN / DEMO / ERROR，对应能否给出交易动作。
 """
-import math
-
 import pandas as pd
 
 from .. import methodology as M
@@ -240,6 +238,42 @@ def _instrument_status(f, bars_ok, rs, quality=None):
     return 'OK'
 
 
+def _block_execution(plan, legs, reason):
+    """数据状态不是 OK 时，只保留事实与诊断，不发布目标份额/订单。
+
+    LLM 层一直有 DATA_DEGRADED/FATAL 门禁；确定性层过去只检查四层完整性，
+    导致过期行情仍能生成目标份额。V2 把这条门禁补到执行结果上。
+    """
+    plan = dict(plan or {})
+    decisions = []
+    for d in plan.get('decisions') or []:
+        d = dict(d)
+        d['target_weight'] = None
+        d['target_shares'] = None
+        d['published'] = False
+        blocked = list(d.get('blocked_by') or [])
+        if reason not in blocked:
+            blocked.append(reason)
+        d['blocked_by'] = blocked
+        decisions.append(d)
+    plan['decisions'] = decisions
+    plan['orders'] = []
+    violations = list(plan.get('violations') or [])
+    if reason not in violations:
+        violations.append(reason)
+    plan['violations'] = violations
+    plan['ok'] = False
+    pa = dict(plan.get('portfolio_after') or {})
+    if pa:
+        pa.update(diagnostic=True, published=False)
+        plan['portfolio_after'] = pa
+    for leg in legs:
+        leg['target_weight'] = None
+        leg['target_shares'] = None
+        leg['delta_shares'] = None
+    return plan
+
+
 def analyze(port, snap, features, regime, cfg, meta=None):
     """五步 + 执行后模拟入口。
 
@@ -385,6 +419,12 @@ def analyze(port, snap, features, regime, cfg, meta=None):
             status = 'DEGRADED'
     elif not plan['ok'] and status == 'OK':
         status = 'ERROR'
+
+    # 过期/降级数据只允许出事实与诊断，不允许出目标份额与订单。
+    if status != 'OK':
+        plan = _block_execution(
+            plan, legs,
+            '数据状态 %s：只展示事实与诊断，不发布目标份额/订单' % status)
 
     brief = s5_brief(snap, s1, s2, legs, regime, m, plan, status)
     out = dict(

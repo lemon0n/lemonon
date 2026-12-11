@@ -110,16 +110,6 @@ def recent_runs(limit: int = 10, path: str | None = None) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def last_approved_run(path: str | None = None) -> dict | None:
-    if not _exists(path):
-        return None
-    with connect(path) as conn:
-        row = conn.execute(
-            "SELECT * FROM runs WHERE status = 'APPROVED' "
-            'ORDER BY created_at DESC LIMIT 1').fetchone()
-    return dict(row) if row else None
-
-
 # ---------------------------------------------------------------- theses
 def thesis_id(symbol: str, thesis: str, date: str) -> str:
     slug = hashlib.sha256(str(thesis).encode('utf-8')).hexdigest()[:6]
@@ -192,32 +182,6 @@ def active_theses(limit: int = 40, path: str | None = None) -> list[dict]:
         item['vol20'] = item['facts'].get('vol20')
         out.append(item)
     return out
-
-
-def close_theses(thesis_ids: list[str], date: str, reason: str = 'INVALIDATED',
-                 outcome: str | None = None, path: str | None = None) -> int:
-    if not thesis_ids:
-        return 0
-    with connect(path) as conn:
-        n = 0
-        for tid in thesis_ids:
-            cur = conn.execute(
-                "UPDATE theses SET status = ?, closed_at = ?, actual_outcome = COALESCE(?, actual_outcome) "
-                'WHERE thesis_id = ?', (reason, date, outcome, tid))
-            n += cur.rowcount or 0
-    return n
-
-
-def mark_reviewed(thesis_ids: list[str], date: str, path: str | None = None) -> int:
-    if not thesis_ids:
-        return 0
-    with connect(path) as conn:
-        n = 0
-        for tid in thesis_ids:
-            cur = conn.execute('UPDATE theses SET last_reviewed_at = ? WHERE thesis_id = ?',
-                               (date, tid))
-            n += cur.rowcount or 0
-    return n
 
 
 # ---------------------------------------------------------------- recommendations

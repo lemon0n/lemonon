@@ -138,6 +138,7 @@ def _aggregate(rows) -> dict | None:
 def _fetch_breadth_eastmoney() -> tuple[dict | None, str | None]:
     try:
         import requests
+        _ = requests                      # 依赖探测：缺依赖时给出明确原因
     except ImportError as exc:
         return None, '缺少 requests 依赖：%s' % exc
     url = 'https://push2.eastmoney.com/api/qt/clist/get'
@@ -187,6 +188,7 @@ def _fetch_breadth_eastmoney() -> tuple[dict | None, str | None]:
 def _fetch_breadth_sina() -> tuple[dict | None, str | None]:
     try:
         import requests
+        _ = requests                      # 依赖探测：缺依赖时给出明确原因
     except ImportError as exc:
         return None, '缺少 requests 依赖：%s' % exc
     headers = dict(UA, Referer='https://finance.sina.com.cn/')
@@ -313,6 +315,7 @@ def _global_tencent() -> tuple[dict | None, str | None]:
 def _fetch_global() -> tuple[dict | None, str | None]:
     try:
         import requests
+        _ = requests                      # 依赖探测：缺依赖时给出明确原因
     except ImportError as exc:
         return None, '缺少 requests 依赖：%s' % exc
     syms = ','.join(s[1] for s in GLOBAL_SYMBOLS)

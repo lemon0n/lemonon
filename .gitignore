@@ -14,6 +14,10 @@ summary.md
 # 每次运行的数据包归档（可本地重放，不进仓库避免噪音；需要时手动提交）
 data/runs/
 
+# V3 本地数据湖与上游静态资产（含个人数据/第三方 AGPL 资产，默认不进仓库）
+data/lake/
+data/upstream/
+
 # 个人数据与凭证：一律不进仓库（本项目对外公开）
 positions/
 .uploads/

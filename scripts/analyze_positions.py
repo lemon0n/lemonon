@@ -12,7 +12,6 @@
   · 模型边界与历史证据
 """
 import argparse
-import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -124,8 +123,9 @@ def main():
         if df is None:
             continue
         bars_ok.add(code)
-        q = quality.check_bars(df, code, as_of=now.strftime('%Y-%m-%d'),
-                               is_synthetic=is_syn)
+        # 使用带新鲜度的检查：live 来源也可能返回旧日期，不能只看“最后日期距今几天”。
+        q = quality.check_quote_bars(df, code, as_of=now.isoformat(),
+                                     is_synthetic=is_syn)
         qmap[code] = q
         spot = dict(code=code, name=r.get('name', code), last=float(df['close'].iloc[-1]),
                     change_pct=0.0, premium_pct=None, premium_available=False)

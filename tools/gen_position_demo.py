@@ -10,7 +10,6 @@ demo 与线上的差别只有两点：
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 

@@ -327,9 +327,4 @@ def synthesize(market):
     )
 
 
-def triggers_text(synth):
-    """给 agent 的搜索提示（打印/写任务卡用）。"""
-    trig = (synth or {}).get('triggers') or []
-    if not trig:
-        return ''
-    return '；'.join('%s(%s)' % (t['label'], t.get('value')) for t in trig)
+

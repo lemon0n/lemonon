@@ -28,15 +28,6 @@ breakout:
 cycle:
   fib: [0.382, 0.618]
 
-triage:
-  # 分诊阈值全部由 config/methodology.yaml 的规则卡定义；这里只保留展示用文案
-  levels: [D, C, A, B]
-
-score:
-  # 量能特征分（只由量比与缩量回踩构成，不冒充资金流向）
-  weights: {momentum: 0.30, fund: 0.25, trend: 0.30, premium: 0.15}
-  premium_penalty_threshold_pct: 1.0
-
 # 回测参数：仅保留成本与执行假设；信号本身必须来自生产规则卡，不再在此维护「简化版策略」。
 # 旧 3 轮优化结果已按指导书 P0-1 撤回，见 docs/archive/回测报告.md 的冻结说明。
 backtest:

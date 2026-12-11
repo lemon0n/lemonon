@@ -17,7 +17,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import time
 from datetime import datetime
 
 from .. import config
@@ -25,7 +24,6 @@ from . import evidence
 
 RUNS_ROOT = os.path.join(config.ROOT, 'data', 'runs')
 LATEST_PATH = os.path.join(config.ROOT, 'data', 'research_latest.json')
-LOCK_PATH = os.path.join(config.ROOT, 'data', '.research.lock')
 
 
 
@@ -213,56 +211,4 @@ def load_run(run_dir: str, name: str):
         return None
 
 
-class RunLock:
-    """跨进程互斥：同一时刻只允许一个研究运行。
 
-    进程崩溃留下的锁按 mtime 判定过期（默认 30 分钟），避免永久卡死。
-    """
-
-    def __init__(self, path: str | None = None, stale_seconds: int = 1800):
-        self.path = path or LOCK_PATH
-        self.stale_seconds = stale_seconds
-        self.acquired = False
-
-    def __enter__(self):
-        os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        if os.path.exists(self.path) and self._stale():
-            try:
-                os.remove(self.path)
-            except OSError:
-                pass
-        try:
-            fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError as exc:
-            raise RuntimeError('已有研究进程在运行（锁 %s）' % self.path) from exc
-        with os.fdopen(fd, 'w', encoding='utf-8') as f:
-            f.write(json.dumps(dict(pid=os.getpid(),
-                                    at=datetime.now().isoformat(timespec='seconds'))))
-        self.acquired = True
-        return self
-
-    def _stale(self) -> bool:
-        try:
-            age = time.time() - os.path.getmtime(self.path)
-        except OSError:
-            return False
-        return age > self.stale_seconds
-
-    def __exit__(self, *exc):
-        if self.acquired:
-            try:
-                os.remove(self.path)
-            except OSError:
-                pass
-            self.acquired = False
-        return False
-
-
-def wait_for_lock_release(timeout: float = 0.0) -> bool:
-    """给调度脚本用：短暂等待锁释放，超时返回 False。"""
-    deadline = time.time() + max(0.0, timeout)
-    while time.time() < deadline:
-        if not os.path.exists(LOCK_PATH):
-            return True
-        time.sleep(0.2)
-    return not os.path.exists(LOCK_PATH)

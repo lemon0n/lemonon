@@ -18,7 +18,6 @@
   python3 scripts/fetch_index_sector_weights.py --dry-run  # 只打印结果，不落盘
 """
 import argparse
-import csv
 import datetime
 import json
 import os
@@ -307,14 +306,6 @@ def main(argv=None):
     etf_index = load_universe()
     sectors = load_sectors()
     sw = load_sw_map()
-
-    prev = {}
-    if os.path.exists(OUT):
-        try:
-            with open(OUT, encoding='utf-8') as f:
-                prev = json.load(f)
-        except ValueError:
-            prev = {}
 
     stocks = stock_industries()
     indices, source, method, unmapped, errors, wdate = {}, {}, {}, {}, [], {}

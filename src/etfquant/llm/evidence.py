@@ -20,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 
 def canonical_json(value: Any) -> str:
@@ -74,7 +74,6 @@ def build_catalog(context: dict) -> dict[str, dict]:
     catalog: dict[str, dict] = {}
     meta = context.get('meta') or {}
     date = meta.get('data_date') or meta.get('trade_date') or ''
-    as_of = meta.get('as_of') or ''
     quality = context.get('quality') or {}
     catalog['market:quality:%s' % date] = entry(
         'quality', quality.get('status'), as_of=date, source='quality',
@@ -174,5 +173,3 @@ def atomic_write_text(path: Path | str, text: str) -> None:
     temp.replace(path)
 
 
-def ids_of(prefix: str, catalog: Iterable[str]) -> list[str]:
-    return sorted(i for i in catalog if i.startswith(prefix))

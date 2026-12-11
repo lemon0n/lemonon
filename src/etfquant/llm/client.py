@@ -149,10 +149,6 @@ class LocalLLM:
         except Exception as exc:
             return dict(ok=False, model=self.model, error=str(exc))
 
-    def dump_exchanges(self) -> list[dict]:
-        return list(self.exchanges)
-
-
 class ScriptedLLM(LocalLLM):
     """离线脚本客户端：按顺序回放预设对象。
 

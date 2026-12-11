@@ -4,7 +4,6 @@
 离线快照已删除：测试用「真实通道的合成响应」跑全链路（monkeypatch live 适配器），
 因此仍不依赖网络，但走的是与生产相同的实时链路。
 """
-import datetime
 import json
 import os
 import re
@@ -15,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import pytest
 
-from etfquant import config, pipeline, webgen
+from etfquant import config, pipeline
 from etfquant.datasource import loader
 
 CFG = config.cfg()
@@ -98,6 +97,7 @@ def test_no_legacy_report_layers():
               os.path.join('web', 'data'), os.path.join('web', 'css'),
               os.path.join('web', 'js')):
         assert not os.path.exists(os.path.join(root, p)), p
+    # V3 单页：复盘/报告内嵌 index.html，不再生成第二套页面
     allowed = {'index.html', 'positions.enc.json', 'analysis_packet.json'}
     assert set(os.listdir(config.WEB)) <= allowed
 
@@ -214,7 +214,7 @@ def test_portfolio_page_blocks_present(demo_page):
     """持仓页八个块与两处计算说明都在；不再有写死的行业表与旧判定。"""
     d, s = demo_page
     for txt in ('进场检查（选股三步）', '三周期', '底部评分', '顶部风险',
-                '复盘对照', '今天动什么', '什么情况下改判'):
+                '复盘对照', '今日点评', '什么情况下改判'):
         assert txt in s, txt
     for gone in ('均线各自管什么：', '资金项按成交占比',
                  '情景只写触发条件与对应动作',

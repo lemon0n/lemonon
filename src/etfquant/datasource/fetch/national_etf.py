@@ -126,7 +126,7 @@ def fetch_quotes(funds):
             r = requests.get('https://qt.gtimg.cn/q=' + ','.join(chunk),
                              headers=UA, timeout=10)
             r.encoding = 'gbk'
-        except Exception as exc:
+        except Exception:
             continue
         for seg in r.text.split(';'):
             if '="' not in seg:

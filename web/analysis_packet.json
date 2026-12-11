@@ -1,54 +1,54 @@
 {
   "benchmark": {
-    "as_of": "2026-12-04",
+    "as_of": "2026-12-10",
     "code": "000300",
     "observations": [
-      "基准收盘 4005.79 / MA20 4012.65 / MA60 4198.55",
+      "基准收盘 4016.95 / MA20 4001.94 / MA60 4161.32",
       "MA5 高于 MA20",
-      "20日年化波动 18.90% vs 60日 16.50%（未抬升）",
-      "近120日 高 5059.66 / 低 3898.24（现价距高点 -20.83%、距低点 2.76%）"
+      "20日年化波动 18.92% vs 60日 16.52%（未抬升）",
+      "近120日 高 5059.66 / 低 3898.24（现价距高点 -20.61%、距低点 3.05%）"
     ]
   },
-  "code_version": "b984ded",
-  "config_hash": "7dc121bf9c53564c",
-  "data_date": "2026-12-04",
+  "code_version": "unknown",
+  "config_hash": "2e2b9c10bc0c69fc",
+  "data_date": "2026-12-10",
   "data_quality": {
     "blockers": [],
-    "checked_at": "2026-12-07 13:50:27",
+    "checked_at": "2026-12-11 11:32:06",
     "conflicts": [
       "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
     ],
     "coverage_pct": 0.0,
-    "expected_data_date": "2026-12-04",
+    "expected_data_date": "2026-12-10",
     "freshness": {
       "benchmark": {
         "age_calendar_days": 0,
-        "expected_date": "2026-12-04",
+        "expected_date": "2026-12-10",
         "fresh": true,
-        "last_date": "2026-12-04",
+        "last_date": "2026-12-10",
         "status": "FRESH"
       },
-      "expected_session": "2026-12-04",
+      "expected_session": "2026-12-10",
       "spot": {
-        "age_calendar_days": -3,
+        "age_calendar_days": -1,
         "dated_rows": 4,
-        "expected_date": "2026-12-04",
+        "expected_date": "2026-12-10",
         "fresh": true,
-        "last_date": "2026-12-07",
+        "last_date": "2026-12-11",
         "row_count": 4,
         "status": "FRESH"
       }
     },
     "market_available": true,
-    "market_fetched_at": "2026-12-07 13:48:23",
+    "market_fetched_at": "2026-12-11 11:30:56",
     "market_phase": "盘中",
     "market_reason": null,
     "news_available": true,
-    "news_fetched_at": "2026-12-07 13:49:42",
+    "news_fetched_at": "2026-12-11 11:31:18",
     "news_reason": null,
     "news_source": "eastmoney",
     "premium_ok": false,
-    "quote_at": "2026-12-07 13:50:24",
+    "quote_at": "2026-12-11 11:31:53",
     "quote_dates": {},
     "sector_live": true,
     "stale_fields": [],
@@ -56,16 +56,16 @@
     "synthetic_fields": []
   },
   "decisions": [],
-  "generated_at": "2026-12-07 13:50:26",
+  "generated_at": "2026-12-11 11:32:00",
   "input_hash": "4f53cda18c2baa0c",
   "legs": [],
   "market": {
-    "benchmark_date": "2026-12-04",
-    "data_date": "2026-12-04",
+    "benchmark_date": "2026-12-10",
+    "data_date": "2026-12-10",
     "market_available": true,
-    "market_fetched_at": "2026-12-07 13:48:23",
+    "market_fetched_at": "2026-12-11 11:30:56",
     "news_available": true,
-    "news_fetched_at": "2026-12-07 13:49:42",
+    "news_fetched_at": "2026-12-11 11:31:18",
     "regime": "震荡区间"
   },
   "methodology_version": "2.0",
@@ -79,18 +79,18 @@
   },
   "portfolio_before": null,
   "regime": {
-    "as_of": "2026-12-04",
+    "as_of": "2026-12-10",
     "fit_hi": 70,
     "fit_lo": 60,
     "observations": [
-      "基准收盘 4005.79 / MA20 4012.65 / MA60 4198.55",
+      "基准收盘 4016.95 / MA20 4001.94 / MA60 4161.32",
       "MA5 高于 MA20",
-      "20日年化波动 18.90% vs 60日 16.50%（未抬升）",
-      "近120日 高 5059.66 / 低 3898.24（现价距高点 -20.83%、距低点 2.76%）"
+      "20日年化波动 18.92% vs 60日 16.52%（未抬升）",
+      "近120日 高 5059.66 / 低 3898.24（现价距高点 -20.61%、距低点 3.05%）"
     ],
     "regime": "震荡区间"
   },
-  "run_id": "20261207T135026-4f53cda18c2baa0c",
+  "run_id": "20261211T113200-4f53cda18c2baa0c",
   "schema_version": "2.0",
   "status": "OK",
   "validation": {
@@ -105,8 +105,8 @@
   "extras": {
     "research": {
       "status": "APPROVED",
-      "run_id": "135027_26318076",
-      "trade_date": "2026-12-04",
+      "run_id": "113206_cbd42ea0",
+      "trade_date": "2026-12-10",
       "executable": true,
       "risk_status": "APPROVED"
     }

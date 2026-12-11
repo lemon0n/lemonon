@@ -111,6 +111,10 @@ def write_manifest(r):
         'feeds': _feeds_summary(),
         'research': r.get('research'),
         'run_id': r.get('run_id'),
+        # V2：区分“确定性 packet/页面 run”与“研究 run”，两者不再是同一个 id。
+        'research_run_id': r.get('research_run_id') or r.get('run_id'),
+        'packet_run_id': r.get('packet_run_id') or r.get('run_id'),
+        'packet_input_hash': r.get('packet_input_hash') or r.get('input_hash'),
         'input_hash': r.get('input_hash'),
         'config_hash': r.get('config_hash'),
         'html': r['html'],
@@ -139,22 +143,41 @@ def verify_products():
         html = f.read()
 
     import re
-    m = re.search(r'"packet":\{[^}]*"run_id":"([^"]+)"', html)
-    html_run = m.group(1) if m else None
-    ids = dict(packet=pkt.get('run_id'), manifest=man.get('run_id'), html=html_run)
-    values = {v for v in ids.values() if v}
-    if len(values) > 1:
-        errors.append('产物不同源：run_id 不一致 %s' % ids)
-    if man.get('input_hash') and pkt.get('input_hash') \
+    # V2：直接解析内嵌 DASHBOARD，不再用脆弱的正则。
+    m = re.search(r'window\.DASHBOARD\s*=\s*(\{.*?\});\s*</script>', html, re.S)
+    dash = json.loads(m.group(1)) if m else {}
+    html_packet = ((dash.get('packet') or {}).get('run_id'))
+    html_research = (((dash.get('research') or {}).get('meta') or {}).get('run_id'))
+    html_research_hash = (((dash.get('research') or {}).get('meta') or {}).get('snapshot_hash'))
+    packet_id = pkt.get('run_id')
+    manifest_packet = man.get('packet_run_id') or man.get('run_id')
+    manifest_research = man.get('research_run_id') or man.get('run_id')
+    ids = dict(packet=packet_id, manifest_packet=manifest_packet, html_packet=html_packet,
+               manifest_research=manifest_research, html_research=html_research)
+    if packet_id and manifest_packet and packet_id != manifest_packet:
+        errors.append('产物不同源：packet 与 last_run.packet_run_id 不一致 %s' % ids)
+    if packet_id and html_packet and packet_id != html_packet:
+        errors.append('产物不同源：packet 与 html.packet 不一致 %s' % ids)
+    if manifest_research and html_research and manifest_research != html_research:
+        errors.append('产物不同源：last_run.research_run_id 与 html.research 不一致 %s' % ids)
+    if not html_packet:
+        errors.append('页面内没有可解析的 packet.run_id')
+    if man.get('packet_input_hash') and pkt.get('input_hash') \
+            and man['packet_input_hash'] != pkt['input_hash']:
+        errors.append('运行清单 packet_input_hash 与数据包 input_hash 不一致')
+    elif not man.get('packet_input_hash') and man.get('input_hash') and pkt.get('input_hash') \
             and man['input_hash'] != pkt['input_hash']:
         errors.append('运行清单与数据包 input_hash 不一致')
+    if man.get('research_run_id') and html_research_hash \
+            and man.get('input_hash') and man['input_hash'] != html_research_hash:
+        errors.append('页面 research 快照哈希与 last_run.input_hash 不一致')
     chk = packet.validate_packet(pkt, cfg=config.cfg())
     errors.extend(chk['errors'])
     warnings.extend(chk['warnings'])
     if not man.get('ok'):
         warnings.append('最近一次运行状态为 %s' % man.get('status'))
     return dict(ok=not errors, errors=errors, warnings=warnings,
-                run_id=ids.get('packet'), ids=ids)
+                run_id=packet_id, ids=ids)
 
 
 def research_enabled():
@@ -231,6 +254,34 @@ def run_research(r, collected):
         return state
 
 
+def _attach_holdings_bars(collected):
+    """V3：把持仓日线并入页面载荷，页面不再完全依赖第三方 JSONP。"""
+    if not os.environ.get('POSITIONS_PASSPHRASE'):
+        return False
+    try:
+        from etfquant import webgen
+        from etfquant.portfolio import holdings
+        from etfquant.llm import context as context_mod
+        held = holdings.load(config.cfg())
+        if not held:
+            return False
+        as_of = ((held.get('snapshot') or {}).get('as_of') or
+                 ((collected.get('meta') or {}).get('data_date') or ''))
+        bars = {}
+        for code, frame in (held.get('bars_by_code') or {}).items():
+            rows = context_mod._bars(frame, 260, as_of)
+            if rows:
+                bars[str(code)] = rows
+        if not bars or collected.get('data') is None:
+            return False
+        collected['data']['holdings_bars'] = bars
+        out = webgen.render(collected['data'], collected.get('cfg'))
+        return out
+    except Exception as exc:
+        print('持仓日线并入页面失败（不阻断）：%s' % exc, file=sys.stderr)
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser(description='ETF 决策平台 · 单次更新')
     ap.add_argument('--strict', action='store_true',
@@ -253,7 +304,7 @@ def main():
     collected = {}
 
     try:
-        r = pipeline.run(collect=(collected.update if want_research else None))
+        r = pipeline.run(collect=collected.update)
     except Exception as e:
         if a.json:
             print(json.dumps({'ok': False, 'status': 'ERROR', 'error': str(e)},
@@ -261,6 +312,10 @@ def main():
         else:
             print('运行失败：%s' % e)
         return 2
+
+    out = _attach_holdings_bars(collected)
+    if out:
+        r['html'], r['html_bytes'] = out['path'], out['bytes']
 
     if want_research:
         run_research(r, collected)

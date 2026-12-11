@@ -2,7 +2,6 @@
 """板块四维评分、板块上限、覆盖度：抽取 app.js 在 node 里跑。"""
 import json
 import os
-import re
 import shutil
 import subprocess
 

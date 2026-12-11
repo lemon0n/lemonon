@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
 """计划历史：追加/去重/最近列表（不写真实 data 目录）。"""
-import json
 import os
 import sys
-import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src'))

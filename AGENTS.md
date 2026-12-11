@@ -6,6 +6,9 @@
 
 先看 `config/llm.yaml` 的 `provider`，只有两种情况，别混用。
 
+> **V3 统一入口**：`python -m etfquant.cli refresh --mode prepare|openai|finish`、`python -m etfquant.cli post`、`status`、`verify`。
+> `daily.sh` 仍是人用入口；收尾的数据湖/因子/复盘由 `cli post` 统一完成，报告内嵌单页 p9。
+
 ---
 
 ## A. agent 模式（默认）—— 我就是那个模型
@@ -104,7 +107,7 @@ echo '你的口令' > positions/.passphrase          # 方式二：本地文件�
 
 1. `python -m pytest -q` → 全绿（当前测试数见输出）；`python scripts/check_feeds.py` → 0 条 FAIL。
 2. 打开 `web/index.html`：
-   - 三个标签在：市场概况 / 持仓分析 / 持仓设置；
+   - 九个标签在，且前三个保持 V1 顺序：市场概况 / 持仓分析 / 持仓设置，其后是 ETF 终端 / 复盘报告 / 因子实验室 / 舆情研究 / 策略验证 / 数据源与调度；
    - 持仓分析是「一、持仓概况 → 二、持仓分析 → 三、市场洞察」；
    - 个股卡三个选项卡能切换，「结构与图」里有 K 线与图例。
 3. 对账：总资产 = 持仓市值 + 现金；目标合计 + 现金 = 100%；页面现价 = 明细表现价。

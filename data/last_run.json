@@ -1,30 +1,47 @@
 {
   "ok": true,
   "status": "APPROVED",
-  "ran_at": "2026-12-07 13:58:12",
+  "ran_at": "2026-12-11 11:35:18",
   "mode": "agent",
-  "data_date": "2026-12-04",
-  "run_date": "2026-12-07",
-  "expected_data_date": "2026-12-04",
+  "data_date": "2026-12-10",
+  "run_date": "2026-12-11",
+  "expected_data_date": "2026-12-10",
   "data_stale": false,
-  "quote_dates": {},
+  "quote_dates": {
+    "158041": "2026-12-10",
+    "159322": "2026-12-10",
+    "512000": "2026-12-10",
+    "512410": "2026-12-10",
+    "512630": "2026-12-10",
+    "512680": "2026-12-10",
+    "513300": "2026-12-10",
+    "562500": "2026-12-10"
+  },
   "stale_assets": [],
   "degraded": false,
   "synthetic": false,
-  "levels": 0,
-  "level_count": {},
-  "action_count": {},
-  "orders": 0,
+  "levels": 8,
+  "level_count": {
+    "REDUCE": 3,
+    "HOLD": 4,
+    "WAIT": 1
+  },
+  "action_count": {
+    "SELL": 3
+  },
+  "orders": 3,
   "skipped": [],
   "fallback": [
-    "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
+    "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）",
+    "未配置公开观察池：页面只展示市场与持仓"
   ],
   "source": {
     "live": true,
     "degraded": false,
     "synthetic": false,
     "fallback": [
-      "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
+      "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）",
+      "未配置公开观察池：页面只展示市场与持仓"
     ]
   },
   "validation": {
@@ -32,14 +49,14 @@
     "violations": []
   },
   "feeds": {
-    "checked_at": "2026-12-07 13:50:25",
+    "checked_at": "2026-12-11 11:31:54",
     "summary": {
       "OK": 8,
-      "PARTIAL": 2,
-      "FALLBACK": 5,
-      "FAIL": 1
+      "PARTIAL": 1,
+      "FALLBACK": 7,
+      "FAIL": 0
     },
-    "ok": false,
+    "ok": true,
     "healthy": false,
     "bad": [
       {
@@ -68,18 +85,26 @@
         "status": "FALLBACK"
       },
       {
+        "id": "fundflow",
+        "name": "A股资金流向",
+        "status": "FALLBACK"
+      },
+      {
         "id": "premium",
         "name": "ETF 折溢价",
-        "status": "FAIL"
+        "status": "FALLBACK"
       }
     ]
   },
   "research": {
     "status": "APPROVED",
-    "run_id": "135027_26318076"
+    "run_id": "113206_cbd42ea0"
   },
-  "run_id": "135027_26318076",
-  "input_hash": "sha256:cd6faee632d9af90a8a17c5c9490d91859abc8c5c9b23923d8adacf9f4d6ecf1",
+  "run_id": "113206_cbd42ea0",
+  "research_run_id": "113206_cbd42ea0",
+  "packet_run_id": "20261211T113200-4f53cda18c2baa0c",
+  "packet_input_hash": "4f53cda18c2baa0c",
+  "input_hash": "sha256:67a8d4f6298150ff0dfbd0e09356c59e402311df7b45b29bec7454b6546dfef7",
   "config_hash": null,
-  "html": "/workspace/web/index.html"
+  "html": "/workspace/V3版本/web/index.html"
 }

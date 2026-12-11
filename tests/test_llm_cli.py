@@ -2,7 +2,6 @@
 """命令行与本地接口：doctor 能诊断、replay 能复核、api 只读。"""
 import json
 import os
-import threading
 import urllib.request
 
 import llm_helpers as H

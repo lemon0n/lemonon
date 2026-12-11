@@ -2,7 +2,6 @@
 """产物新鲜度：pending 选择、brief/run 绑定、旧新闻剔除、latest 单调保护。"""
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys

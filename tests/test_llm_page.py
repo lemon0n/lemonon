@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
 """页面载荷：脱敏 + 五块内容能渲染 + 没有研究时明确说没有。"""
-import json
-import os
-import shutil
-import subprocess
-
-import pytest
-
 import llm_helpers as H
 from etfquant.llm import client, pipeline, policy, prompts, publish
 
@@ -59,8 +52,11 @@ def _render_page(tmp_path, payload):
 def test_built_page_embeds_research_and_has_no_extra_tab(tmp_path):
     _, out, payload = _payload(tmp_path)
     html = _render_page(tmp_path, payload)
-    assert 'data-p="p8"' not in html and 'id="p8"' not in html
-    assert 'id="p5"' in html and 'id="p1"' in html and 'id="p7"' in html
+    for pid in ('p1', 'p5', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13'):
+        assert 'data-p="%s"' % pid in html and 'id="%s"' % pid in html
+    # V1 三个页签必须仍在最前，新增页签只追加在后面
+    order = [html.index('data-p="%s"' % pid) for pid in ('p1', 'p5', 'p7', 'p8', 'p9')]
+    assert order == sorted(order), order
     assert '"research"' in html                       # 数据随页面内嵌
     assert 'researchSectionHTML' not in html          # 不再有独立的研究页脚本
     assert 'portfolio-research' not in html

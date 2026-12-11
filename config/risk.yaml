@@ -12,12 +12,6 @@ position:
     上行趋势 · 波动抬升:  {lo: 60, hi: 70}
     未知:                {lo: null, hi: null}
 
-stop:
-  hard_rule: true
-  buy_point_1_ma: 10
-  buy_point_2_ma: 5
-  reduce_priority: true
-
 # 类别结构参考：分母 = 已投资市值（不含现金），合计 100
 # 组合约束（现金下限、总仓位上限）另见 constraints，不要混用分母。
 structure_target_of_invested:

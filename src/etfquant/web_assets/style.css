@@ -410,3 +410,8 @@ a.inl:hover{color:var(--blue);border-bottom-style:solid}
 /* 选项卡内的 KPI（概率卡）：一行三个 */
 .rs-pane .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
 @media (max-width:760px){ .rs-pane .kpis{grid-template-columns:1fr} }
+
+/* K 线：悬停/点击单根蜡烛时高亮，读数显示在上方 #etfTip */
+.kbar{cursor:crosshair}
+.kbar rect{transition:stroke .08s}
+.kbar:hover rect{stroke:#1d4ed8;stroke-width:1}

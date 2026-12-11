@@ -12,5 +12,12 @@ cryptography>=42.0
 # LLM 研究决策层的数据契约（src/etfquant/llm/domain.py）；
 # 未安装时研究层自动跳过，确定性页面不受影响
 pydantic>=2.0
+# 数据湖：SQLite 必需（标准库），Parquet 导出需要 pyarrow；缺失时自动跳过
+pyarrow>=14.0
+# 平台只读 API（可选；不安装也能用静态工作台）
+fastapi>=0.110
+uvicorn>=0.29
+# 公开数据源备用（可选；新浪 ETF 历史/指数现货，东财限流时兜底）
+akshare>=1.20
 # 测试
 pytest>=7.0

@@ -16,8 +16,6 @@
 注意：这里的「目标权重」是回测参数（等权 / 固定上限），不等于生产按 regime
 动态给定的目标权重；两者口径差异在报告里必须写明。
 """
-import math
-
 import numpy as np
 import pandas as pd
 
@@ -140,14 +138,6 @@ def run_portfolio(bars_by_code, p=None, cfg=None):
     lot = int(p['lot_size'])
     warm = int(p['warmup_bars'])
 
-    def total_equity(d):
-        v = cash
-        for code, leg in legs.items():
-            px = last_close[code].get(d)
-            if px is None:
-                continue
-            v += leg['shares'] * px
-        return v
 
     def total_equity_open(d):
         """开盘决策可用权益：现金 + 持仓 × 当日开盘（缺开盘用前一交易日收盘）。

@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """页面口径：分析基准 vs 背景快照、通道面板、无旧观点残留。"""
-import datetime
 import json
 import os
 import sys

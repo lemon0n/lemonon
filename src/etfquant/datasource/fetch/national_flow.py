@@ -18,12 +18,10 @@ from __future__ import annotations
 
 import datetime
 import json
-import math
 import os
 
 import numpy as np
 import requests
-import yaml
 
 from ... import config
 from . import national
