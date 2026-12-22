@@ -1,54 +1,54 @@
 {
   "benchmark": {
-    "as_of": "2026-12-10",
+    "as_of": "2026-12-21",
     "code": "000300",
     "observations": [
-      "基准收盘 4016.95 / MA20 4001.94 / MA60 4161.32",
-      "MA5 高于 MA20",
-      "20日年化波动 18.92% vs 60日 16.52%（未抬升）",
-      "近120日 高 5059.66 / 低 3898.24（现价距高点 -20.61%、距低点 3.05%）"
+      "基准收盘 3987.46 / MA20 4006.50 / MA60 4103.13",
+      "MA5 低于 MA20",
+      "20日年化波动 18.43% vs 60日 16.15%（未抬升）",
+      "近120日 高 4979.43 / 低 3898.24（现价距高点 -19.92%、距低点 2.29%）"
     ]
   },
-  "code_version": "unknown",
+  "code_version": "7eb068b",
   "config_hash": "2e2b9c10bc0c69fc",
-  "data_date": "2026-12-10",
+  "data_date": "2026-12-21",
   "data_quality": {
     "blockers": [],
-    "checked_at": "2026-12-11 11:32:06",
+    "checked_at": "2026-12-22 08:57:04",
     "conflicts": [
       "实时价来自 tencent，无 IOPV，折溢价标记为数据不可用（不参与判定）"
     ],
     "coverage_pct": 0.0,
-    "expected_data_date": "2026-12-10",
+    "expected_data_date": "2026-12-21",
     "freshness": {
       "benchmark": {
         "age_calendar_days": 0,
-        "expected_date": "2026-12-10",
+        "expected_date": "2026-12-21",
         "fresh": true,
-        "last_date": "2026-12-10",
+        "last_date": "2026-12-21",
         "status": "FRESH"
       },
-      "expected_session": "2026-12-10",
+      "expected_session": "2026-12-21",
       "spot": {
-        "age_calendar_days": -1,
+        "age_calendar_days": 0,
         "dated_rows": 4,
-        "expected_date": "2026-12-10",
+        "expected_date": "2026-12-21",
         "fresh": true,
-        "last_date": "2026-12-11",
+        "last_date": "2026-12-21",
         "row_count": 4,
         "status": "FRESH"
       }
     },
     "market_available": true,
-    "market_fetched_at": "2026-12-11 11:30:56",
-    "market_phase": "盘中",
+    "market_fetched_at": "2026-12-22 08:55:30",
+    "market_phase": "盘前",
     "market_reason": null,
     "news_available": true,
-    "news_fetched_at": "2026-12-11 11:31:18",
+    "news_fetched_at": "2026-12-22 08:56:29",
     "news_reason": null,
     "news_source": "eastmoney",
     "premium_ok": false,
-    "quote_at": "2026-12-11 11:31:53",
+    "quote_at": "2026-12-21 16:14:57",
     "quote_dates": {},
     "sector_live": true,
     "stale_fields": [],
@@ -56,17 +56,17 @@
     "synthetic_fields": []
   },
   "decisions": [],
-  "generated_at": "2026-12-11 11:32:00",
+  "generated_at": "2026-12-22 08:56:56",
   "input_hash": "4f53cda18c2baa0c",
   "legs": [],
   "market": {
-    "benchmark_date": "2026-12-10",
-    "data_date": "2026-12-10",
+    "benchmark_date": "2026-12-21",
+    "data_date": "2026-12-21",
     "market_available": true,
-    "market_fetched_at": "2026-12-11 11:30:56",
+    "market_fetched_at": "2026-12-22 08:55:30",
     "news_available": true,
-    "news_fetched_at": "2026-12-11 11:31:18",
-    "regime": "震荡区间"
+    "news_fetched_at": "2026-12-22 08:56:29",
+    "regime": "下行趋势"
   },
   "methodology_version": "2.0",
   "orders": [],
@@ -79,18 +79,18 @@
   },
   "portfolio_before": null,
   "regime": {
-    "as_of": "2026-12-10",
-    "fit_hi": 70,
-    "fit_lo": 60,
+    "as_of": "2026-12-21",
+    "fit_hi": 40,
+    "fit_lo": 30,
     "observations": [
-      "基准收盘 4016.95 / MA20 4001.94 / MA60 4161.32",
-      "MA5 高于 MA20",
-      "20日年化波动 18.92% vs 60日 16.52%（未抬升）",
-      "近120日 高 5059.66 / 低 3898.24（现价距高点 -20.61%、距低点 3.05%）"
+      "基准收盘 3987.46 / MA20 4006.50 / MA60 4103.13",
+      "MA5 低于 MA20",
+      "20日年化波动 18.43% vs 60日 16.15%（未抬升）",
+      "近120日 高 4979.43 / 低 3898.24（现价距高点 -19.92%、距低点 2.29%）"
     ],
-    "regime": "震荡区间"
+    "regime": "下行趋势"
   },
-  "run_id": "20261211T113200-4f53cda18c2baa0c",
+  "run_id": "20261222T085656-4f53cda18c2baa0c",
   "schema_version": "2.0",
   "status": "OK",
   "validation": {
@@ -105,8 +105,8 @@
   "extras": {
     "research": {
       "status": "APPROVED",
-      "run_id": "113206_cbd42ea0",
-      "trade_date": "2026-12-10",
+      "run_id": "085704_744057de",
+      "trade_date": "2026-12-21",
       "executable": true,
       "risk_status": "APPROVED"
     }
